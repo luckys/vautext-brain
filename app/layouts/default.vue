@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import NoteSidebar from '~/components/vault/NoteSidebar.vue'
+
+const route = useRoute()
+const { notes, isLoading, listError, fetchNotes } = useNotes()
+const mobileOpen = shallowRef(false)
+const activeId = computed(() => typeof route.params.noteId === 'string' ? route.params.noteId : undefined)
+
+onMounted(() => {
+  if (!notes.value.length) fetchNotes()
+})
+
+function closeMobile() {
+  mobileOpen.value = false
+}
+
+watch(() => route.fullPath, closeMobile)
+</script>
+
+<template>
+  <div class="h-dvh overflow-hidden bg-default text-default">
+    <div class="grid h-full lg:grid-cols-[19rem_minmax(0,1fr)]">
+      <NoteSidebar
+        class="hidden border-r border-default lg:flex"
+        :notes="notes"
+        :active-id="activeId"
+        :loading="isLoading"
+        :error="listError?.message"
+        @retry="fetchNotes"
+      />
+      <main class="relative min-w-0 overflow-y-auto">
+        <UButton
+          class="fixed left-4 top-4 z-20 lg:hidden"
+          icon="i-lucide-panel-left"
+          color="neutral"
+          variant="solid"
+          aria-label="Open note navigation"
+          @click="mobileOpen = true"
+        />
+        <slot />
+      </main>
+    </div>
+
+    <USlideover
+      v-model:open="mobileOpen"
+      side="left"
+      title="Open Vault navigation"
+      class="lg:hidden"
+      :ui="{ body: 'p-0 sm:p-0', content: 'w-[min(88vw,22rem)] max-w-none' }"
+    >
+      <template #body>
+        <NoteSidebar
+          class="h-full min-h-[calc(100dvh-5rem)]"
+          :notes="notes"
+          :active-id="activeId"
+          :loading="isLoading"
+          :error="listError?.message"
+          @close="closeMobile"
+          @retry="fetchNotes"
+        />
+      </template>
+    </USlideover>
+  </div>
+</template>

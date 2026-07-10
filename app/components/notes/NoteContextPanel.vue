@@ -1,0 +1,129 @@
+<script setup lang="ts">
+import type { Note, NoteSummary } from '~/composables/useNotes'
+import { resolveWikilink } from '#shared/utils/wikilinks'
+
+const props = defineProps<{ note: Note, notes: readonly NoteSummary[] }>()
+const emit = defineEmits<{ navigate: [] }>()
+
+const outgoing = computed(() => [...new Set(props.note.links)].map((target) => {
+  const resolution = resolveWikilink(target, [...props.notes], props.note.path)
+  return { target, resolution }
+}))
+
+const backlinks = computed(() => props.notes.filter(candidate => candidate.id !== props.note.id && candidate.links.some((target) => {
+  const resolution = resolveWikilink(target, [...props.notes], candidate.path)
+  return resolution.status === 'resolved' && resolution.note.id === props.note.id
+})).sort((left, right) => left.title.localeCompare(right.title)))
+const partialIndex = computed(() => props.note.linksTruncated || props.notes.some(note => note.linksTruncated))
+</script>
+
+<template>
+  <aside
+    class="flex h-full flex-col overflow-y-auto bg-elevated/35 p-4"
+    aria-label="Note context"
+  >
+    <UAlert
+      v-if="partialIndex"
+      class="mb-4"
+      color="warning"
+      variant="subtle"
+      title="Partial link index"
+      description="Some very large notes have more links than R2 metadata can hold. Their Markdown is intact, but some backlinks may be missing."
+    />
+    <section aria-labelledby="outgoing-heading">
+      <h2
+        id="outgoing-heading"
+        class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted"
+      >
+        <UIcon
+          name="i-lucide-external-link"
+          class="size-4"
+        /> Outgoing links
+      </h2>
+      <ul
+        v-if="outgoing.length"
+        class="mt-3 space-y-1"
+      >
+        <li
+          v-for="link in outgoing"
+          :key="link.target"
+        >
+          <NuxtLink
+            v-if="link.resolution.status === 'resolved'"
+            :to="`/notes/${link.resolution.note.id}`"
+            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-toned hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+            @click="emit('navigate')"
+          >
+            <UIcon
+              name="i-lucide-file-text"
+              class="size-4 shrink-0 text-primary"
+            />
+            <span class="truncate">{{ link.resolution.note.title }}</span>
+          </NuxtLink>
+          <div
+            v-else
+            class="flex items-center gap-2 px-2 py-1.5 text-sm text-warning"
+          >
+            <UIcon
+              name="i-lucide-circle-alert"
+              class="size-4 shrink-0"
+            />
+            <span class="truncate">{{ link.target }}</span>
+            <span class="ml-auto text-[10px] uppercase">{{ link.resolution.status }}</span>
+          </div>
+        </li>
+      </ul>
+      <p
+        v-else
+        class="mt-3 text-sm text-dimmed"
+      >
+        No outgoing links.
+      </p>
+    </section>
+
+    <USeparator class="my-5" />
+
+    <section aria-labelledby="backlinks-heading">
+      <h2
+        id="backlinks-heading"
+        class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted"
+      >
+        <UIcon
+          name="i-lucide-corner-up-left"
+          class="size-4"
+        /> Backlinks
+        <UBadge
+          color="neutral"
+          variant="subtle"
+          size="xs"
+        >
+          {{ backlinks.length }}
+        </UBadge>
+      </h2>
+      <ul
+        v-if="backlinks.length"
+        class="mt-3 space-y-1"
+      >
+        <li
+          v-for="backlink in backlinks"
+          :key="backlink.id"
+        >
+          <NuxtLink
+            :to="`/notes/${backlink.id}`"
+            class="block rounded-md px-2 py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+            @click="emit('navigate')"
+          >
+            <span class="block truncate text-sm text-toned">{{ backlink.title }}</span>
+            <span class="block truncate font-mono text-[10px] text-dimmed">{{ backlink.path }}</span>
+          </NuxtLink>
+        </li>
+      </ul>
+      <p
+        v-else
+        class="mt-3 text-sm text-dimmed"
+      >
+        Nothing links here yet.
+      </p>
+    </section>
+  </aside>
+</template>

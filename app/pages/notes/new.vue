@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import type { NoteInput } from '~/composables/useNotes'
+import NoteEditorForm from '~/components/notes/NoteEditorForm.vue'
+
+const route = useRoute('/notes/new')
+const { createNote, error, clearError } = useNotes()
+const saving = shallowRef(false)
+const dirty = shallowRef(false)
+const folder = safeFolderContext(route.query.folder)
+const initial: NoteInput = { title: '', path: folder ? `${folder}/` : '', tags: [], content: '' }
+
+clearError()
+
+useUnsavedChanges(dirty)
+
+async function create(input: NoteInput) {
+  saving.value = true
+  clearError()
+  try {
+    const note = await createNote(input)
+    dirty.value = false
+    await navigateTo(`/notes/${note.id}`)
+  } catch {
+    // Error is exposed by the composable and rendered below.
+  } finally {
+    saving.value = false
+  }
+}
+
+onBeforeUnmount(clearError)
+</script>
+
+<template>
+  <div class="min-h-full">
+    <UAlert
+      v-if="error"
+      class="m-4 ml-16 lg:ml-4"
+      color="error"
+      variant="subtle"
+      title="Could not create note"
+      :description="error.message"
+      icon="i-lucide-circle-alert"
+    />
+    <NoteEditorForm
+      :initial="initial"
+      :saving="saving"
+      mode="create"
+      @save="create"
+      @dirty-change="dirty = $event"
+    />
+  </div>
+</template>

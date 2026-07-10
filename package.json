@@ -1,0 +1,44 @@
+{
+  "name": "open-vault",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "deploy": "pnpm build && wrangler deploy",
+    "dev": "nuxt dev",
+    "dev:remote": "CLOUDFLARE_ENV=remote nuxt dev",
+    "import:vault": "tsx scripts/import-vault.ts",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "^1.2.114",
+    "@iconify-json/simple-icons": "^1.2.87",
+    "@nuxt/icon": "^2.3.1",
+    "@nuxt/ui": "^4.9.0",
+    "@nuxtjs/mdc": "^0.22.1",
+    "@vite-pwa/nuxt": "^1.1.1",
+    "gray-matter": "^4.0.3",
+    "jose": "^6.2.3",
+    "nuxt": "^4.4.8",
+    "tailwindcss": "^4.3.1",
+    "uuid": "^14.0.1",
+    "valibot": "^1.4.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260708.1",
+    "@nuxt/eslint": "^1.16.0",
+    "@playwright/test": "^1.61.1",
+    "eslint": "^10.6.0",
+    "tsx": "^4.23.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.10",
+    "vue-tsc": "^3.3.5",
+    "wrangler": "^4.107.1"
+  },
+  "packageManager": "pnpm@11.9.0"
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "open-vault",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-07-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".output/public"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "r2_buckets": [
+    {
+      // Runtime binding exposed to the Worker as env.NOTES_BUCKET.
+      "binding": "NOTES_BUCKET",
+      // Physical R2 bucket that stores both notes/ and assets/ objects.
+      "bucket_name": "my-open-vault"
+    }
+  ],
+  "env": {
+    "remote": {
+      "r2_buckets": [
+        {
+          "binding": "NOTES_BUCKET",
+          "bucket_name": "my-open-vault",
+          "remote": true
+        }
+      ]
+    }
+  }
+}
