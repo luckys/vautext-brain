@@ -57,7 +57,12 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
     await page.goto(`/notes/${main.id}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(`Main ${suffix}`, { timeout: 30_000 })
 
-    await page.keyboard.press('Control+o')
+    await page.keyboard.press('Control+p')
+    const commandPalette = page.getByPlaceholder('Type a command…')
+    await expect(commandPalette).toBeFocused()
+    await commandPalette.fill('Open a note')
+    await expect(page.getByRole('option', { name: /Open a note/ })).toHaveAttribute('data-highlighted')
+    await page.keyboard.press('Enter')
     const quickSwitcher = page.getByPlaceholder('Open a note…')
     await expect(quickSwitcher).toBeFocused()
     await quickSwitcher.fill(`Linked ${suffix}`)

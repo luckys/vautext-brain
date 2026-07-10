@@ -10,6 +10,7 @@ Markdown objects.
 - Browse a folder tree and create, search, read, edit, and delete Markdown notes.
 - Recover deleted notes from Trash or remove them permanently.
 - Open notes quickly with a fuzzy Quick Switcher using `Cmd/Ctrl + O`.
+- Run global navigation and appearance actions from the Command Palette using `Cmd/Ctrl + P`.
 - Read, source-edit, and split-preview workspace modes.
 - Autosave existing notes after a short pause while retaining manual save shortcuts.
 - Nuxt Content's MDC renderer with Shiki syntax highlighting for code blocks.

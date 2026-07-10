@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import NoteSidebar from '~/components/vault/NoteSidebar.vue'
+import VaultCommandPalette from '~/components/vault/VaultCommandPalette.vue'
 import VaultQuickSwitcher from '~/components/vault/VaultQuickSwitcher.vue'
 
 const route = useRoute()
 const { notes, isLoading, listError, fetchNotes } = useNotes()
 const mobileOpen = shallowRef(false)
+const commandPaletteOpen = shallowRef(false)
 const quickSwitcherOpen = shallowRef(false)
 const activeId = computed(() => typeof route.params.noteId === 'string' ? route.params.noteId : undefined)
 
@@ -17,6 +19,12 @@ function closeMobile() {
 }
 
 watch(() => route.fullPath, closeMobile)
+watch(commandPaletteOpen, (value) => {
+  if (value) quickSwitcherOpen.value = false
+})
+watch(quickSwitcherOpen, (value) => {
+  if (value) commandPaletteOpen.value = false
+})
 </script>
 
 <template>
@@ -28,6 +36,7 @@ watch(() => route.fullPath, closeMobile)
         :active-id="activeId"
         :loading="isLoading"
         :error="listError?.message"
+        @command-palette="commandPaletteOpen = true"
         @quick-switch="quickSwitcherOpen = true"
         @retry="fetchNotes"
       />
@@ -59,11 +68,17 @@ watch(() => route.fullPath, closeMobile)
           :loading="isLoading"
           :error="listError?.message"
           @close="closeMobile"
+          @command-palette="commandPaletteOpen = true"
           @quick-switch="quickSwitcherOpen = true"
           @retry="fetchNotes"
         />
       </template>
     </USlideover>
+
+    <VaultCommandPalette
+      v-model:open="commandPaletteOpen"
+      @quick-switch="quickSwitcherOpen = true"
+    />
 
     <VaultQuickSwitcher
       v-model:open="quickSwitcherOpen"

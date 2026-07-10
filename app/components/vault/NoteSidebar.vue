@@ -25,7 +25,7 @@ interface VaultTreeNoteItem extends TreeItem {
 type VaultTreeItem = VaultTreeFolderItem | VaultTreeNoteItem
 
 const props = defineProps<{ notes: readonly NoteSummary[], activeId?: string, loading: boolean, error?: string }>()
-const emit = defineEmits<{ close: [], retry: [], quickSwitch: [] }>()
+const emit = defineEmits<{ close: [], retry: [], quickSwitch: [], commandPalette: [] }>()
 const colorMode = useColorMode()
 const { query, results, loading: searchLoading, error: searchError, search } = useVaultSearch()
 const expandedPaths = useState<string[]>('vault-expanded-folders', () => [])
@@ -103,6 +103,14 @@ watch([() => props.activeId, tree], ([activeId, items]) => {
     <div class="flex items-center justify-between px-5 py-5">
       <VaultBrand />
       <div class="flex items-center gap-1">
+        <UButton
+          icon="i-lucide-command"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          aria-label="Open command palette"
+          @click="emit('commandPalette')"
+        />
         <UButton
           icon="i-lucide-search"
           color="neutral"
