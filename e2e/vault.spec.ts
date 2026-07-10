@@ -39,6 +39,21 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
   try {
     await page.goto(`/notes/${main.id}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(`Main ${suffix}`, { timeout: 30_000 })
+
+    await page.keyboard.press('Control+o')
+    const quickSwitcher = page.getByPlaceholder('Open a note…')
+    await expect(quickSwitcher).toBeFocused()
+    await quickSwitcher.fill(`Linked ${suffix}`)
+    await expect(page.getByRole('option', { name: new RegExp(`Linked ${suffix}`) })).toHaveAttribute('data-highlighted')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(`/notes/${linked.id}`)
+    await expect(page.getByRole('heading', { level: 1, name: `Linked ${suffix}`, exact: true }).first()).toBeVisible()
+
+    await page.keyboard.press('Control+o')
+    await quickSwitcher.fill(`Main ${suffix}`)
+    await expect(page.getByRole('option', { name: new RegExp(`Main ${suffix}`) })).toHaveAttribute('data-highlighted')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(`/notes/${main.id}`)
     await expect(page.getByRole('link', { name: 'the linked note' })).toBeVisible()
     await expect(page.locator('.note-preview .shiki')).toContainText('const answer: number = 42')
 

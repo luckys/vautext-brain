@@ -25,7 +25,7 @@ interface VaultTreeNoteItem extends TreeItem {
 type VaultTreeItem = VaultTreeFolderItem | VaultTreeNoteItem
 
 const props = defineProps<{ notes: readonly NoteSummary[], activeId?: string, loading: boolean, error?: string }>()
-const emit = defineEmits<{ close: [], retry: [] }>()
+const emit = defineEmits<{ close: [], retry: [], quickSwitch: [] }>()
 const colorMode = useColorMode()
 const { query, results, loading: searchLoading, error: searchError, search } = useVaultSearch()
 const expandedPaths = useState<string[]>('vault-expanded-folders', () => [])
@@ -102,24 +102,34 @@ watch([() => props.activeId, tree], ([activeId, items]) => {
   <aside class="flex h-full min-h-0 flex-col bg-elevated/60">
     <div class="flex items-center justify-between px-5 py-5">
       <VaultBrand />
-      <UButton
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        :aria-label="`Use ${colorMode.value === 'dark' ? 'light' : 'dark'} mode`"
-        @click="toggleColorMode"
-      >
-        <UIcon
-          v-if="colorMode.value === 'dark'"
-          name="i-lucide-sun"
-          class="size-4"
+      <div class="flex items-center gap-1">
+        <UButton
+          icon="i-lucide-search"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          aria-label="Open quick switcher"
+          @click="emit('quickSwitch')"
         />
-        <UIcon
-          v-else
-          name="i-lucide-moon"
-          class="size-4"
-        />
-      </UButton>
+        <UButton
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :aria-label="`Use ${colorMode.value === 'dark' ? 'light' : 'dark'} mode`"
+          @click="toggleColorMode"
+        >
+          <UIcon
+            v-if="colorMode.value === 'dark'"
+            name="i-lucide-sun"
+            class="size-4"
+          />
+          <UIcon
+            v-else
+            name="i-lucide-moon"
+            class="size-4"
+          />
+        </UButton>
+      </div>
     </div>
 
     <div class="px-4 pb-3">

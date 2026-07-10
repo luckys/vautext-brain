@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import NoteSidebar from '~/components/vault/NoteSidebar.vue'
+import VaultQuickSwitcher from '~/components/vault/VaultQuickSwitcher.vue'
 
 const route = useRoute()
 const { notes, isLoading, listError, fetchNotes } = useNotes()
 const mobileOpen = shallowRef(false)
+const quickSwitcherOpen = shallowRef(false)
 const activeId = computed(() => typeof route.params.noteId === 'string' ? route.params.noteId : undefined)
 
 onMounted(() => {
@@ -26,6 +28,7 @@ watch(() => route.fullPath, closeMobile)
         :active-id="activeId"
         :loading="isLoading"
         :error="listError?.message"
+        @quick-switch="quickSwitcherOpen = true"
         @retry="fetchNotes"
       />
       <main class="relative min-w-0 overflow-y-auto">
@@ -56,9 +59,17 @@ watch(() => route.fullPath, closeMobile)
           :loading="isLoading"
           :error="listError?.message"
           @close="closeMobile"
+          @quick-switch="quickSwitcherOpen = true"
           @retry="fetchNotes"
         />
       </template>
     </USlideover>
+
+    <VaultQuickSwitcher
+      v-model:open="quickSwitcherOpen"
+      :notes="notes"
+      :active-id="activeId"
+      :loading="isLoading"
+    />
   </div>
 </template>

@@ -8,6 +8,7 @@ Markdown objects.
 ## Features
 
 - Browse a folder tree and create, search, read, edit, and delete Markdown notes.
+- Open notes quickly with a fuzzy Quick Switcher using `Cmd/Ctrl + O`.
 - Read, source-edit, and split-preview workspace modes.
 - Nuxt Content's MDC renderer with Shiki syntax highlighting for code blocks.
 - Obsidian wikilinks, relative links, embeds, outgoing links, and derived backlinks.
