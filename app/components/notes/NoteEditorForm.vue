@@ -7,6 +7,7 @@ import NotePreview from './NotePreview.vue'
 import NoteRichTextEditor from './NoteRichTextEditor.vue'
 import WorkspaceModeToggle from './WorkspaceModeToggle.vue'
 import { canonicalFilename, canonicalNotePath } from '~/utils/note-filename'
+import { noteTemplates, type NoteTemplate } from '~/utils/note-templates'
 
 const props = defineProps<{
   initial: NoteInput
@@ -16,6 +17,7 @@ const props = defineProps<{
   assets?: readonly AssetSummary[]
   savedAt?: Date
   autosave?: boolean
+  initialTemplateId?: string
 }>()
 const emit = defineEmits<{ save: [value: NoteInput], delete: [], dirtyChange: [dirty: boolean] }>()
 
@@ -23,6 +25,7 @@ const form = reactive<NoteInput>({ ...props.initial, tags: [...props.initial.tag
 const tagsText = shallowRef(props.initial.tags.join(', '))
 const workspaceMode = shallowRef<WorkspaceMode>(props.mode === 'create' ? 'edit' : 'read')
 const pathTouched = shallowRef(props.mode === 'edit')
+const appliedTemplateId = shallowRef(props.initialTemplateId)
 const lastSaveAttempt = shallowRef<string>()
 let lastObservedSnapshot = snapshot(normalizedInput(props.initial))
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined
@@ -92,6 +95,14 @@ function markPathTouched() {
   pathTouched.value = true
 }
 
+function applyTemplate(template: NoteTemplate) {
+  const replacingContent = form.content.trim().length > 0 || tagsText.value.trim().length > 0
+  if (replacingContent && appliedTemplateId.value !== template.id && import.meta.client && !window.confirm('Replace the current content and tags with this template?')) return
+  form.content = template.content
+  tagsText.value = template.tags.join(', ')
+  appliedTemplateId.value = template.id
+}
+
 function onShortcut(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 's') {
     event.preventDefault()
@@ -145,6 +156,24 @@ function onShortcut(event: KeyboardEvent) {
 
     <div class="mx-auto w-full max-w-6xl flex-1 px-6 py-9 sm:px-10 sm:py-12">
       <template v-if="showEditor">
+        <div
+          v-if="mode === 'create'"
+          class="mb-7 flex flex-wrap items-center gap-2"
+          aria-label="Note templates"
+        >
+          <span class="mr-1 text-xs font-medium text-muted">Start with</span>
+          <UButton
+            v-for="template in noteTemplates"
+            :key="template.id"
+            type="button"
+            size="xs"
+            color="neutral"
+            :variant="appliedTemplateId === template.id ? 'soft' : 'ghost'"
+            :icon="template.icon"
+            :label="template.label"
+            @click="applyTemplate(template)"
+          />
+        </div>
         <label
           class="sr-only"
           for="note-title"

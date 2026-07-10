@@ -54,6 +54,11 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
   })
 
   try {
+    await page.goto('/notes/new?template=meeting')
+    await expect(page.getByRole('button', { name: 'Meeting note' })).toBeVisible()
+    await expect(page.getByLabel('Tags')).toHaveValue('meeting')
+    await expect(page.getByLabel('Markdown')).toContainText('Attendees')
+
     await page.goto(`/notes/${main.id}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(`Main ${suffix}`, { timeout: 30_000 })
 
@@ -61,6 +66,7 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
     const commandPalette = page.getByPlaceholder('Type a command…')
     await expect(commandPalette).toBeFocused()
     await expect(page.getByRole('option', { name: /Open today's daily note/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /Meeting note/ })).toBeVisible()
     await commandPalette.fill('Open a note')
     await expect(page.getByRole('option', { name: /Open a note/ })).toHaveAttribute('data-highlighted')
     await page.keyboard.press('Enter')

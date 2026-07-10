@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import type { NoteInput } from '~/composables/useNotes'
 import NoteEditorForm from '~/components/notes/NoteEditorForm.vue'
+import { getNoteTemplate } from '~/utils/note-templates'
 
 const route = useRoute('/notes/new')
 const { createNote, error, clearError } = useNotes()
 const saving = shallowRef(false)
 const dirty = shallowRef(false)
 const folder = safeFolderContext(route.query.folder)
-const initial: NoteInput = { title: '', path: folder ? `${folder}/` : '', tags: [], content: '' }
+const initialTemplate = getNoteTemplate(route.query.template)
+const initial: NoteInput = {
+  title: '',
+  path: folder ? `${folder}/` : '',
+  tags: initialTemplate ? [...initialTemplate.tags] : [],
+  content: initialTemplate?.content ?? ''
+}
 
 clearError()
 
@@ -43,6 +50,7 @@ onBeforeUnmount(clearError)
     />
     <NoteEditorForm
       :initial="initial"
+      :initial-template-id="initialTemplate?.id"
       :saving="saving"
       mode="create"
       @save="create"

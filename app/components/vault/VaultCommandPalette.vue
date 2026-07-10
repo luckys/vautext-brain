@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CommandPaletteGroup } from '@nuxt/ui'
+import { noteTemplates } from '~/utils/note-templates'
 
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ quickSwitch: [] }>()
@@ -34,6 +35,16 @@ const groups = computed<CommandPaletteGroup[]>(() => [
         onSelect: openToday
       }
     ]
+  },
+  {
+    id: 'templates',
+    label: 'Templates',
+    items: noteTemplates.map(template => ({
+      label: template.label,
+      description: template.description,
+      icon: template.icon,
+      onSelect: () => openRoute(`/notes/new?template=${encodeURIComponent(template.id)}`)
+    }))
   },
   {
     id: 'navigation',

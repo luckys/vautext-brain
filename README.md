@@ -12,6 +12,7 @@ Markdown objects.
 - Open notes quickly with a fuzzy Quick Switcher using `Cmd/Ctrl + O`.
 - Run global navigation and appearance actions from the Command Palette using `Cmd/Ctrl + P`.
 - Create or reopen a local-date Daily Note from home or the Command Palette.
+- Start notes from built-in meeting, project brief, and literature templates.
 - Read, source-edit, and split-preview workspace modes.
 - Autosave existing notes after a short pause while retaining manual save shortcuts.
 - Nuxt Content's MDC renderer with Shiki syntax highlighting for code blocks.
