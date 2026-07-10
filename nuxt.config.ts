@@ -91,7 +91,27 @@ export default defineNuxtConfig({
     provider: 'none',
     serverBundle: false,
     clientBundle: {
-      scan: true
+      scan: true,
+      // Toolbar icons live in a TypeScript item array, outside the component scanner.
+      icons: [
+        'lucide:bold',
+        'lucide:code',
+        'lucide:heading-1',
+        'lucide:heading-2',
+        'lucide:heading-3',
+        'lucide:italic',
+        'lucide:link',
+        'lucide:list',
+        'lucide:list-ordered',
+        'lucide:minus',
+        'lucide:pilcrow',
+        'lucide:quote',
+        'lucide:redo-2',
+        'lucide:square-code',
+        'lucide:strikethrough',
+        'lucide:type',
+        'lucide:undo-2'
+      ]
     }
   },
 

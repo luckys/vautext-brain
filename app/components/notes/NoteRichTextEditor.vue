@@ -18,7 +18,7 @@ const editorProps = {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border border-default bg-elevated/20">
+  <div class="overflow-visible rounded-xl border border-default bg-elevated/20">
     <div
       v-if="markdownParts.frontmatter"
       class="flex items-center gap-2 border-b border-default px-4 py-2 text-xs text-muted"
@@ -56,6 +56,13 @@ const editorProps = {
         :editor="editor"
         :items="noteBubbleToolbarItems"
         layout="bubble"
+        class="relative z-50 shadow-lg"
+        :options="{
+          placement: 'top',
+          offset: 8,
+          flip: { padding: 8 },
+          shift: { padding: 8 }
+        }"
       />
 
       <UEditorSuggestionMenu

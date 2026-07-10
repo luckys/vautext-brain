@@ -1,26 +1,101 @@
 <script setup lang="ts">
+import type { TreeItem } from '@nuxt/ui'
 import type { NoteSummary } from '~/composables/useNotes'
+import type { NoteTreeNode } from '~/utils/note-tree'
 import VaultBrand from './VaultBrand.vue'
-import VaultTreeNode from './VaultTreeNode.vue'
 import { buildNoteTree } from '~/utils/note-tree'
+
+interface VaultTreeFolderItem extends TreeItem {
+  key: string
+  type: 'folder'
+  path: string
+  slot?: never
+  children: VaultTreeItem[]
+}
+
+interface VaultTreeNoteItem extends TreeItem {
+  key: string
+  type: 'note'
+  path: string
+  noteId: string
+  slot?: never
+  children?: never
+}
+
+type VaultTreeItem = VaultTreeFolderItem | VaultTreeNoteItem
 
 const props = defineProps<{ notes: readonly NoteSummary[], activeId?: string, loading: boolean, error?: string }>()
 const emit = defineEmits<{ close: [], retry: [] }>()
 const colorMode = useColorMode()
 const { query, results, loading: searchLoading, error: searchError, search } = useVaultSearch()
 const expandedPaths = useState<string[]>('vault-expanded-folders', () => [])
-const tree = computed(() => buildNoteTree(props.notes))
+const treeElements = { root: 'ul', link: 'div' } as const
+const tree = computed(() => buildNoteTree(props.notes).map(toTreeItem))
 const searching = computed(() => query.value.trim().length > 0)
+const selectedTreeItem = computed(() => props.activeId ? findNoteItem(tree.value, props.activeId) : undefined)
 
-function toggleFolder(path: string) {
-  expandedPaths.value = expandedPaths.value.includes(path)
-    ? expandedPaths.value.filter(item => item !== path)
-    : [...expandedPaths.value, path]
+function toTreeItem(node: NoteTreeNode): VaultTreeItem {
+  if (node.type === 'folder') {
+    return {
+      key: node.path,
+      type: 'folder',
+      path: node.path,
+      label: node.name,
+      children: node.children.map(toTreeItem)
+    }
+  }
+
+  return {
+    key: `note:${node.note.id}`,
+    type: 'note',
+    path: node.note.path,
+    noteId: node.note.id,
+    label: node.name,
+    icon: 'i-lucide-file-text'
+  }
+}
+
+function findNoteItem(items: readonly VaultTreeItem[], noteId: string): VaultTreeItem | undefined {
+  for (const item of items) {
+    if (item.noteId === noteId) return item
+    const match = item.children && findNoteItem(item.children, noteId)
+    if (match) return match
+  }
+}
+
+function findAncestorPaths(items: readonly VaultTreeItem[], noteId: string, ancestors: string[] = []): string[] | undefined {
+  for (const item of items) {
+    if (item.noteId === noteId) return ancestors
+    if (item.type === 'folder' && item.children) {
+      const match = findAncestorPaths(item.children, noteId, [...ancestors, item.path])
+      if (match) return match
+    }
+  }
+}
+
+function getTreeKey(item: VaultTreeItem) {
+  return item.key
+}
+
+function onTreeSelect(event: { preventDefault: () => void }, item: VaultTreeItem) {
+  if (item.type === 'folder') {
+    event.preventDefault()
+    return
+  }
+  if (!item.noteId) return
+  emit('close')
+  void navigateTo(`/notes/${item.noteId}`)
 }
 
 function toggleColorMode() {
   colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
 }
+
+watch([() => props.activeId, tree], ([activeId, items]) => {
+  if (!activeId) return
+  const ancestors = findAncestorPaths(items, activeId)
+  if (ancestors) expandedPaths.value = [...new Set([...expandedPaths.value, ...ancestors])]
+}, { immediate: true })
 </script>
 
 <template>
@@ -153,20 +228,45 @@ function toggleColorMode() {
       >
         Your vault is empty. Create a note to begin.
       </div>
-      <ul
+      <UTree
         v-else
-        class="space-y-0.5"
+        v-model:expanded="expandedPaths"
+        :model-value="selectedTreeItem"
+        :items="tree"
+        :get-key="getTreeKey"
+        :as="treeElements"
+        size="sm"
+        expanded-icon="i-lucide-folder-open"
+        collapsed-icon="i-lucide-folder"
+        trailing-icon="i-lucide-chevron-down"
+        :ui="{
+          root: 'space-y-0.5',
+          link: 'cursor-pointer text-toned',
+          linkLeadingIcon: 'text-muted',
+          linkTrailingIcon: 'text-dimmed'
+        }"
+        @select="onTreeSelect"
       >
-        <VaultTreeNode
-          v-for="node in tree"
-          :key="node.type === 'folder' ? node.path : node.note.id"
-          :node="node"
-          :active-id="activeId"
-          :expanded-paths="expandedPaths"
-          @toggle="toggleFolder"
-          @select="emit('close')"
-        />
-      </ul>
+        <template #item-trailing="{ item, expanded }">
+          <template v-if="item.type === 'folder'">
+            <UButton
+              :to="{ path: '/notes/new', query: { folder: item.path } }"
+              icon="i-lucide-file-plus-2"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              class="opacity-60 group-hover:opacity-100"
+              :aria-label="`Create note in ${item.path}`"
+              @click.stop="emit('close')"
+            />
+            <UIcon
+              name="i-lucide-chevron-down"
+              class="size-4 shrink-0 text-dimmed transition-transform duration-200"
+              :class="expanded ? 'rotate-180' : ''"
+            />
+          </template>
+        </template>
+      </UTree>
     </nav>
   </aside>
 </template>
