@@ -8,8 +8,10 @@ Markdown objects.
 ## Features
 
 - Browse a folder tree and create, search, read, edit, and delete Markdown notes.
+- Recover deleted notes from Trash or remove them permanently.
 - Open notes quickly with a fuzzy Quick Switcher using `Cmd/Ctrl + O`.
 - Read, source-edit, and split-preview workspace modes.
+- Autosave existing notes after a short pause while retaining manual save shortcuts.
 - Nuxt Content's MDC renderer with Shiki syntax highlighting for code blocks.
 - Obsidian wikilinks, relative links, embeds, outgoing links, and derived backlinks.
 - UUID v7 identifiers that remain stable when titles or logical paths change.
@@ -119,13 +121,16 @@ GET    /api/notes/{noteId}
 PUT    /api/notes/{noteId}
 DELETE /api/notes/{noteId}
 GET    /api/search?q={query}
+GET    /api/trash
+POST   /api/trash/{trashId}/restore
+DELETE /api/trash/{trashId}
 GET    /api/assets
 GET    /api/assets/{assetPath...}
 PUT    /api/assets/{assetPath...}
 ```
 
 Create and update bodies contain `title`, `path`, `tags`, and Markdown
-`content`. Updates and deletes require the current ETag:
+`content`. Updates, deletes, restores, and permanent deletes require the current ETag:
 
 ```http
 If-Match: "current-r2-etag"
@@ -146,6 +151,11 @@ small ranked results with contextual snippets. Its document cache lives for 30
 seconds and is invalidated by note mutations. Note summaries expose derived
 outgoing wikilink targets. The shared parser recognizes aliases, headings, and
 embeds while ignoring frontmatter and fenced code.
+
+Deleting a note copies its exact Markdown to `trash/{trashId}.md` before it is
+removed from the active note index. Restores preserve the original UUID, path,
+timestamps, metadata, and body. A restore returns `409 Conflict` when another
+active note has claimed the original path.
 
 Asset paths follow the same canonical path rules but may use any file extension.
 `PUT` accepts raw binary (up to 25 MB) and preserves its bytes; its `Content-Type`

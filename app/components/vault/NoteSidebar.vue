@@ -278,5 +278,17 @@ watch([() => props.activeId, tree], ([activeId, items]) => {
         </template>
       </UTree>
     </nav>
+    <div class="border-t border-default p-3">
+      <UButton
+        to="/trash"
+        block
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-trash-2"
+        label="Trash"
+        class="justify-start"
+        @click="emit('close')"
+      />
+    </div>
   </aside>
 </template>

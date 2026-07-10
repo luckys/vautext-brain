@@ -146,6 +146,7 @@ async function remove() {
             :assets="assets ?? []"
             :saving="saving"
             :saved-at="savedAt"
+            autosave
             mode="edit"
             @save="save"
             @delete="deleteModalOpen = true"
@@ -177,8 +178,8 @@ async function remove() {
 
       <UModal
         v-model:open="deleteModalOpen"
-        title="Delete this note?"
-        description="This permanently removes the note from your vault. This action cannot be undone."
+        title="Move this note to trash?"
+        description="The note will leave the vault but can be restored from Trash."
       >
         <template #footer>
           <div class="flex w-full justify-end gap-2">
@@ -192,7 +193,7 @@ async function remove() {
             <UButton
               color="error"
               icon="i-lucide-trash-2"
-              label="Delete permanently"
+              label="Move to trash"
               :loading="deleting"
               @click="remove"
             />

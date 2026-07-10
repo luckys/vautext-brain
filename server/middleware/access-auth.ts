@@ -29,7 +29,10 @@ export default defineEventHandler(async (event) => {
   }
 
   const config = useRuntimeConfig(event)
-  if (import.meta.dev && config.localAuthBypass === true) return
+  if (import.meta.dev && config.localAuthBypass === true) {
+    event.context.vaultPrincipal = 'owner'
+    return
+  }
 
   const teamDomain = String(config.accessTeamDomain)
   const audience = String(config.accessAudience)
@@ -52,4 +55,5 @@ export default defineEventHandler(async (event) => {
   const allowedHuman = Boolean(config.allowedEmail && email === String(config.allowedEmail).toLowerCase())
   const allowedAgent = Boolean(config.allowedServicePrincipal && servicePrincipal === String(config.allowedServicePrincipal))
   if (!allowedHuman && !allowedAgent) throw createError({ statusCode: 403, message: 'Access denied' })
+  event.context.vaultPrincipal = allowedHuman ? 'owner' : 'agent'
 })

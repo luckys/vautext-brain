@@ -15,6 +15,7 @@ const props = defineProps<{
   notes?: readonly NoteSummary[]
   assets?: readonly AssetSummary[]
   savedAt?: Date
+  autosave?: boolean
 }>()
 const emit = defineEmits<{ save: [value: NoteInput], delete: [], dirtyChange: [dirty: boolean] }>()
 
@@ -22,6 +23,9 @@ const form = reactive<NoteInput>({ ...props.initial, tags: [...props.initial.tag
 const tagsText = shallowRef(props.initial.tags.join(', '))
 const workspaceMode = shallowRef<WorkspaceMode>(props.mode === 'create' ? 'edit' : 'read')
 const pathTouched = shallowRef(props.mode === 'edit')
+const lastSaveAttempt = shallowRef<string>()
+let lastObservedSnapshot = snapshot(normalizedInput(props.initial))
+let autosaveTimer: ReturnType<typeof setTimeout> | undefined
 
 function snapshot(value: NoteInput) {
   return JSON.stringify({ title: value.title, path: value.path, tags: value.tags, content: value.content })
@@ -65,10 +69,22 @@ watch(() => props.initial, (value) => {
   pathTouched.value = props.mode === 'edit'
   workspaceMode.value = props.mode === 'create' ? 'edit' : 'read'
 }, { deep: true })
+watch([() => snapshot(normalized.value), () => props.saving], ([candidate, saving]) => {
+  clearTimeout(autosaveTimer)
+  if (candidate !== lastObservedSnapshot) {
+    lastObservedSnapshot = candidate
+    if (candidate !== lastSaveAttempt.value) lastSaveAttempt.value = undefined
+  }
+  if (!props.autosave || saving || !canSave.value || candidate === lastSaveAttempt.value) return
+  autosaveTimer = setTimeout(() => submit(), 1_200)
+})
+onBeforeUnmount(() => clearTimeout(autosaveTimer))
 
 function submit() {
   if (!canSave.value) return
+  clearTimeout(autosaveTimer)
   submittedSnapshot.value = snapshot(normalized.value)
+  lastSaveAttempt.value = submittedSnapshot.value
   emit('save', normalized.value)
 }
 
@@ -99,7 +115,7 @@ function onShortcut(event: KeyboardEvent) {
           class="mt-0.5 text-[11px] text-dimmed"
           aria-live="polite"
         >
-          {{ saving ? 'Saving…' : dirty ? 'Unsaved changes' : savedAt ? `Saved ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Up to date' }}
+          {{ saving ? 'Saving…' : dirty ? autosave ? 'Unsaved changes · Autosave pending' : 'Unsaved changes' : savedAt ? `Saved ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Up to date' }}
         </p>
       </div>
       <WorkspaceModeToggle
@@ -203,7 +219,7 @@ function onShortcut(event: KeyboardEvent) {
         >
           <div class="mb-3 flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Rich text</span>
-            <span class="text-xs text-dimmed">⌘/Ctrl + S to save</span>
+            <span class="text-xs text-dimmed">{{ autosave ? 'Autosave on · ⌘/Ctrl + S' : '⌘/Ctrl + S to save' }}</span>
           </div>
           <NoteRichTextEditor
             v-model="form.content"

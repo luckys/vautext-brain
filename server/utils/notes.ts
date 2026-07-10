@@ -19,6 +19,10 @@ export function requiredEtag(event: H3Event) {
   return value.replace(/^W\//, '').replace(/^"|"$/g, '')
 }
 
+export function requireVaultOwner(event: H3Event) {
+  if (event.context.vaultPrincipal !== 'owner') throw createError({ statusCode: 403, message: 'Only the vault owner can permanently delete notes' })
+}
+
 export function handleNoteError(error: unknown): never {
   if (error instanceof NoteNotFoundError) throw createError({ statusCode: 404, message: error.message })
   if (error instanceof NoteConflictError) throw createError({ statusCode: 409, message: error.message })

@@ -1,13 +1,14 @@
-import { defineEventHandler, getRouterParam, sendNoContent } from 'h3'
+import { defineEventHandler, getRouterParam, setResponseHeader } from 'h3'
 import { parseNoteId } from '../../domain/notes/note-validation'
 import { handleNoteError, noteService, requiredEtag } from '../../utils/notes'
 import { invalidateSearchDocuments } from '../../utils/search'
 
 export default defineEventHandler(async (event) => {
   try {
-    await noteService(event).delete(parseNoteId(getRouterParam(event, 'noteId')), requiredEtag(event))
+    const trashed = await noteService(event).delete(parseNoteId(getRouterParam(event, 'noteId')), requiredEtag(event))
     invalidateSearchDocuments()
-    return sendNoContent(event)
+    setResponseHeader(event, 'etag', `"${trashed.etag}"`)
+    return trashed
   } catch (error) {
     handleNoteError(error)
   }

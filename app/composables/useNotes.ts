@@ -1,4 +1,4 @@
-import type { CreateNoteRequest as NoteInput, Note, NoteSummary } from '#shared/contracts/notes'
+import type { CreateNoteRequest as NoteInput, Note, NoteSummary, TrashedNoteSummary } from '#shared/contracts/notes'
 
 export type { Note, NoteInput, NoteSummary }
 
@@ -36,6 +36,10 @@ export function useNotes() {
     error.value = null
   }
 
+  function upsertNote(note: NoteSummary) {
+    notes.value = sortNotes([note, ...notes.value.filter(item => item.id !== note.id)])
+  }
+
   async function fetchNotes() {
     isLoading.value = true
     listError.value = null
@@ -62,7 +66,7 @@ export function useNotes() {
     error.value = null
     try {
       const note = await $fetch<Note>('/api/notes', { method: 'POST', body: input })
-      notes.value = sortNotes([note, ...notes.value.filter(item => item.id !== note.id)])
+      upsertNote(note)
       return note
     } catch (cause) {
       error.value = normalizeError(cause)
@@ -79,7 +83,7 @@ export function useNotes() {
         body,
         headers: { 'If-Match': `"${etag}"` }
       })
-      notes.value = sortNotes(notes.value.map(item => item.id === note.id ? note : item))
+      upsertNote(note)
       return note
     } catch (cause) {
       error.value = normalizeError(cause)
@@ -90,16 +94,17 @@ export function useNotes() {
   async function deleteNote(noteId: string, etag: string) {
     error.value = null
     try {
-      await $fetch(`/api/notes/${encodeURIComponent(noteId)}`, {
+      const trashed = await $fetch<TrashedNoteSummary>(`/api/notes/${encodeURIComponent(noteId)}`, {
         method: 'DELETE',
         headers: { 'If-Match': `"${etag}"` }
       })
       notes.value = notes.value.filter(item => item.id !== noteId)
+      return trashed
     } catch (cause) {
       error.value = normalizeError(cause)
       throw error.value
     }
   }
 
-  return { notes: shallowReadonly(notes), isLoading: readonly(isLoading), listError: readonly(listError), error: readonly(error), clearError, fetchNotes, getNote, createNote, updateNote, deleteNote }
+  return { notes: shallowReadonly(notes), isLoading: readonly(isLoading), listError: readonly(listError), error: readonly(error), clearError, fetchNotes, getNote, createNote, updateNote, deleteNote, upsertNote }
 }

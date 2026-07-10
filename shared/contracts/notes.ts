@@ -14,6 +14,15 @@ export interface Note extends NoteSummary {
   content: string
 }
 
+export interface TrashedNoteSummary extends NoteSummary {
+  trashId: string
+  deletedAt: string
+}
+
+export interface TrashedNote extends TrashedNoteSummary {
+  content: string
+}
+
 export interface CreateNoteRequest {
   title: string
   path: string

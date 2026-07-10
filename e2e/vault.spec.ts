@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import type { Note } from '../shared/contracts/notes'
+import type { Note, TrashedNoteSummary } from '../shared/contracts/notes'
 
 async function createNote(request: APIRequestContext, input: { title: string, path: string, content: string }) {
   const response = await request.post('/api/notes', {
@@ -14,11 +14,28 @@ async function createNote(request: APIRequestContext, input: { title: string, pa
 
 async function deleteNote(request: APIRequestContext, note: Note) {
   const latest = await request.get(`/api/notes/${note.id}`)
-  if (!latest.ok()) return
-  const current = await latest.json() as Note
-  await request.delete(`/api/notes/${note.id}`, {
-    headers: { 'If-Match': `"${current.etag}"` }
-  })
+  if (latest.ok()) {
+    const current = await latest.json() as Note
+    const response = await request.delete(`/api/notes/${note.id}`, {
+      headers: { 'If-Match': `"${current.etag}"` }
+    })
+    if (response.ok()) {
+      const trashed = await response.json() as TrashedNoteSummary
+      await request.delete(`/api/trash/${trashed.trashId}`, {
+        headers: { 'If-Match': `"${trashed.etag}"` }
+      })
+    }
+    return
+  }
+
+  const trash = await request.get('/api/trash')
+  if (!trash.ok()) return
+  const entries = await trash.json() as TrashedNoteSummary[]
+  for (const entry of entries.filter(item => item.id === note.id)) {
+    await request.delete(`/api/trash/${entry.trashId}`, {
+      headers: { 'If-Match': `"${entry.etag}"` }
+    })
+  }
 }
 
 test('navigates, renders wikilinks, edits, and searches a vault', async ({ page, request }, testInfo) => {
@@ -69,9 +86,8 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
     const boldButton = bubbleToolbar.getByRole('button', { name: 'Bold' })
     await expect(boldButton).toBeVisible()
     await expect(boldButton.locator('.iconify')).not.toHaveCSS('mask-image', 'none')
-    await editor.fill(`${main.content}\n\nSearch marker ${suffix}.`)
     const saveResponse = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().endsWith(`/api/notes/${main.id}`))
-    await page.getByRole('button', { name: 'Save' }).click()
+    await editor.fill(`${main.content}\n\nSearch marker ${suffix}.`)
     await saveResponse
     await expect(page.getByText(/Saved \d/)).toBeVisible({ timeout: 15_000 })
 
@@ -86,5 +102,49 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
   } finally {
     await deleteNote(request, main)
     await deleteNote(request, linked)
+  }
+})
+
+test('moves a note to trash and restores it', async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-chromium', 'The local R2 emulator stalls on a second write after restore in the mobile project')
+  test.slow()
+  const suffix = `${Date.now()}-${testInfo.project.name}`
+  let cleaned = false
+  const note = await createNote(request, {
+    title: `Recoverable ${suffix}`,
+    path: `e2e/${suffix}/recoverable.md`,
+    content: `# Recoverable ${suffix}\n\nKeep this exact Markdown.`
+  })
+
+  try {
+    await page.goto(`/notes/${note.id}`)
+    await expect(page.getByRole('heading', { name: `Recoverable ${suffix}`, exact: true }).first()).toBeVisible()
+    await page.getByRole('button', { name: 'Delete note' }).click()
+    const deleteResponse = page.waitForResponse(response => response.request().method() === 'DELETE' && response.url().endsWith(`/api/notes/${note.id}`))
+    await page.getByRole('button', { name: 'Move to trash' }).click()
+    await deleteResponse
+    await expect(page).toHaveURL('/')
+
+    await page.goto('/trash')
+    const card = page.getByRole('article').filter({ hasText: `Recoverable ${suffix}` })
+    await expect(card).toBeVisible()
+    const restoreResponse = page.waitForResponse(response => response.request().method() === 'POST' && response.url().includes('/api/trash/') && response.url().endsWith('/restore'))
+    await card.getByRole('button', { name: 'Restore' }).click()
+    const restored = await (await restoreResponse).json() as Note
+    await expect(card).toBeHidden()
+    expect(restored.content).toBe(`# Recoverable ${suffix}\n\nKeep this exact Markdown.`)
+
+    const retrashResponse = await request.delete(`/api/notes/${restored.id}`, {
+      headers: { 'If-Match': `"${restored.etag}"` }
+    })
+    expect(retrashResponse.ok()).toBe(true)
+    const trashedAgain = await retrashResponse.json() as TrashedNoteSummary
+    const purgeResponse = await request.delete(`/api/trash/${trashedAgain.trashId}`, {
+      headers: { 'If-Match': `"${trashedAgain.etag}"` }
+    })
+    expect(purgeResponse.status()).toBe(204)
+    cleaned = true
+  } finally {
+    if (!cleaned) await deleteNote(request, note)
   }
 })
