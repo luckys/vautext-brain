@@ -1,6 +1,21 @@
 <script setup lang="ts">
 const { notes, isLoading } = useNotes()
+const toast = useToast()
+const { opening: dailyNoteOpening, openDailyNote } = useDailyNote()
 const recent = computed(() => notes.value.slice(0, 5))
+
+async function openToday() {
+  try {
+    await openDailyNote()
+  } catch (error) {
+    toast.add({
+      title: 'Could not open daily note',
+      description: (error as { message?: string }).message || 'Please try again.',
+      color: 'error',
+      icon: 'i-lucide-circle-alert'
+    })
+  }
+}
 </script>
 
 <template>
@@ -22,6 +37,15 @@ const recent = computed(() => notes.value.slice(0, 5))
           size="lg"
           icon="i-lucide-pen-line"
           label="Write a note"
+        />
+        <UButton
+          size="lg"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-calendar-days"
+          label="Today's note"
+          :loading="dailyNoteOpening"
+          @click="openToday"
         />
         <UButton
           v-if="recent[0]"

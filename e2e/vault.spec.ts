@@ -60,6 +60,7 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
     await page.keyboard.press('Control+p')
     const commandPalette = page.getByPlaceholder('Type a command…')
     await expect(commandPalette).toBeFocused()
+    await expect(page.getByRole('option', { name: /Open today's daily note/ })).toBeVisible()
     await commandPalette.fill('Open a note')
     await expect(page.getByRole('option', { name: /Open a note/ })).toHaveAttribute('data-highlighted')
     await page.keyboard.press('Enter')

@@ -4,6 +4,8 @@ import type { CommandPaletteGroup } from '@nuxt/ui'
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ quickSwitch: [] }>()
 const colorMode = useColorMode()
+const toast = useToast()
+const { opening: dailyNoteOpening, openDailyNote } = useDailyNote()
 const searchTerm = shallowRef('')
 
 const groups = computed<CommandPaletteGroup[]>(() => [
@@ -23,6 +25,13 @@ const groups = computed<CommandPaletteGroup[]>(() => [
         description: 'Start a blank Markdown note',
         icon: 'i-lucide-file-plus-2',
         onSelect: () => openRoute('/notes/new')
+      },
+      {
+        label: 'Open today\'s daily note',
+        description: 'Create or continue the journal entry for today',
+        icon: 'i-lucide-calendar-days',
+        loading: dailyNoteOpening.value,
+        onSelect: openToday
       }
     ]
   },
@@ -71,6 +80,20 @@ function openRoute(to: string) {
 function openQuickSwitcher() {
   close()
   nextTick(() => emit('quickSwitch'))
+}
+
+async function openToday() {
+  close()
+  try {
+    await openDailyNote()
+  } catch (error) {
+    toast.add({
+      title: 'Could not open daily note',
+      description: (error as { message?: string }).message || 'Please try again.',
+      color: 'error',
+      icon: 'i-lucide-circle-alert'
+    })
+  }
 }
 
 function toggleColorMode() {
