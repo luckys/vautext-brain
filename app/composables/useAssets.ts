@@ -16,5 +16,17 @@ export function useAssets() {
     }
   }
 
-  return { assets, loading: readonly(loading), fetchAssets }
+  async function uploadAsset(path: string, file: File) {
+    const encodedPath = path.split('/').map(encodeURIComponent).join('/')
+    const asset = await $fetch<AssetSummary>(`/api/assets/${encodedPath}`, {
+      method: 'PUT',
+      body: file,
+      headers: { 'Content-Type': file.type || 'application/octet-stream' }
+    })
+    assets.value = [...(assets.value ?? []).filter(item => item.path !== asset.path), asset]
+      .sort((left, right) => left.path.localeCompare(right.path))
+    return asset
+  }
+
+  return { assets: readonly(assets), loading: readonly(loading), fetchAssets, uploadAsset }
 }

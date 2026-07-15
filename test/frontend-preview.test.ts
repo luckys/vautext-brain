@@ -8,7 +8,8 @@ const notes = [
 ]
 
 const assets = [
-  { path: 'assets/my image.png', mimeType: 'image/png', size: 10, etag: 'a', uploadedAt: '2026-01-01' }
+  { path: 'assets/my image.png', mimeType: 'image/png', size: 10, etag: 'a', uploadedAt: '2026-01-01' },
+  { path: 'attachments/brief.pdf', mimeType: 'application/pdf', size: 20, etag: 'b', uploadedAt: '2026-01-01' }
 ]
 
 describe('convertMarkdownForPreview', () => {
@@ -22,6 +23,12 @@ describe('convertMarkdownForPreview', () => {
   it('converts embedded assets to authenticated encoded API paths', () => {
     expect(convertMarkdownForPreview('![[assets/my image.png|Diagram]]', notes, assets)).toBe(
       '![Diagram](/api/assets/assets/my%20image.png)'
+    )
+  })
+
+  it('renders embedded non-image attachments as downloadable links', () => {
+    expect(convertMarkdownForPreview('![[attachments/brief.pdf|Project brief]]', notes, assets)).toBe(
+      '[Project brief](/api/assets/attachments/brief.pdf)'
     )
   })
 

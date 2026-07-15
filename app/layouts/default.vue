@@ -56,7 +56,7 @@ watch(quickSwitcherOpen, (value) => {
     <USlideover
       v-model:open="mobileOpen"
       side="left"
-      title="Open Vault navigation"
+      title="Vautext Brain navigation"
       class="lg:hidden"
       :ui="{ body: 'p-0 sm:p-0', content: 'w-[min(88vw,22rem)] max-w-none' }"
     >

@@ -30,6 +30,32 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
       title="Partial link index"
       description="Some very large notes have more links than R2 metadata can hold. Their Markdown is intact, but some backlinks may be missing."
     />
+    <section
+      v-if="note.tags.length"
+      aria-labelledby="tags-heading"
+    >
+      <h2
+        id="tags-heading"
+        class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted"
+      >
+        <UIcon
+          name="i-lucide-tags"
+          class="size-4"
+        /> Tags
+      </h2>
+      <div class="mt-3 flex flex-wrap gap-1.5">
+        <NuxtLink
+          v-for="tag in note.tags"
+          :key="tag"
+          :to="{ path: '/tags', query: { tag } }"
+          class="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-primary"
+          @click="emit('navigate')"
+        >
+          #{{ tag }}
+        </NuxtLink>
+      </div>
+      <USeparator class="my-5" />
+    </section>
     <section aria-labelledby="outgoing-heading">
       <h2
         id="outgoing-heading"

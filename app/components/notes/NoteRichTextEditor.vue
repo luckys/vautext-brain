@@ -1,8 +1,28 @@
 <script setup lang="ts">
+import NoteAttachmentButton from './NoteAttachmentButton.vue'
+import { availableAttachmentPath } from '~/utils/attachment-path'
 import { joinMarkdownFrontmatter, splitMarkdownFrontmatter } from '~/utils/markdown-frontmatter'
 import { noteBubbleToolbarItems, noteSuggestionItems, noteToolbarItems } from '~/utils/note-editor-items'
 
 const markdown = defineModel<string>({ required: true })
+
+interface EditorCommandChain {
+  focus: () => EditorCommandChain
+  insertContentAt: (position: number, content: string) => EditorCommandChain
+  run: () => boolean
+}
+
+interface VaultEditor {
+  state: { selection: { from: number } }
+  view: { posAtCoords: (coordinates: { left: number, top: number }) => { pos: number } | null }
+  chain: () => EditorCommandChain
+}
+
+const toast = useToast()
+const { assets, fetchAssets, uploadAsset } = useAssets()
+const uploading = shallowRef(false)
+const draggingFiles = shallowRef(false)
+const editorComponent = useTemplateRef<{ editor?: VaultEditor }>('editorComponent')
 
 const markdownParts = computed(() => splitMarkdownFrontmatter(markdown.value))
 const editableBody = computed({
@@ -15,10 +35,87 @@ const editorProps = {
     'spellcheck': 'true'
   }
 }
+
+function uploadErrorMessage(error: unknown) {
+  if (error && typeof error === 'object') {
+    const candidate = error as { data?: { message?: string }, message?: string }
+    return candidate.data?.message || candidate.message || 'The attachment could not be uploaded.'
+  }
+  return 'The attachment could not be uploaded.'
+}
+
+async function attachFiles(editor: VaultEditor, files: readonly File[], position = editor.state.selection.from) {
+  if (!files.length || uploading.value) return
+  uploading.value = true
+  await fetchAssets()
+  const unavailablePaths = new Set((assets.value ?? []).map(asset => asset.path))
+  const uploadedPaths: string[] = []
+
+  try {
+    for (const file of files) {
+      const path = availableAttachmentPath(file.name, unavailablePaths)
+      await uploadAsset(path, file)
+      unavailablePaths.add(path)
+      uploadedPaths.push(path)
+    }
+    insertEmbeds(editor, uploadedPaths, position)
+    toast.add({
+      title: uploadedPaths.length === 1 ? 'Attachment added' : `${uploadedPaths.length} attachments added`,
+      description: uploadedPaths.join(', '),
+      icon: 'i-lucide-paperclip',
+      color: 'success'
+    })
+  } catch (error) {
+    insertEmbeds(editor, uploadedPaths, position)
+    toast.add({
+      title: uploadedPaths.length ? 'Some attachments could not be added' : 'Could not attach file',
+      description: uploadErrorMessage(error),
+      icon: 'i-lucide-circle-alert',
+      color: 'error'
+    })
+  } finally {
+    uploading.value = false
+  }
+}
+
+function insertEmbeds(editor: VaultEditor, paths: readonly string[], position: number) {
+  if (!paths.length) return
+  const embeds = paths.map(path => `![[${path}]]`).join('\n\n')
+  editor.chain().focus().insertContentAt(position, embeds).run()
+}
+
+function onPaste(event: ClipboardEvent) {
+  const editor = editorComponent.value?.editor
+  const files = [...(event.clipboardData?.files ?? [])]
+  if (!editor || !files.length) return
+  event.preventDefault()
+  void attachFiles(editor, files)
+}
+
+function onDrop(event: DragEvent, moved: boolean) {
+  const editor = editorComponent.value?.editor
+  const files = [...(event.dataTransfer?.files ?? [])]
+  draggingFiles.value = false
+  if (!editor || !files.length || moved) return
+  event.preventDefault()
+  const position = editor.view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
+  void attachFiles(editor, files, position)
+}
 </script>
 
 <template>
-  <div class="overflow-visible rounded-xl border border-default bg-elevated/20">
+  <div
+    class="relative overflow-visible rounded-xl border bg-elevated/20 transition-colors"
+    :class="draggingFiles ? 'border-primary ring-2 ring-primary/20' : 'border-default'"
+    @dragenter="draggingFiles = true"
+    @dragleave.self="draggingFiles = false"
+  >
+    <div
+      v-if="draggingFiles"
+      class="pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-default/90 text-sm font-medium text-primary backdrop-blur-sm"
+    >
+      Drop files to attach them
+    </div>
     <div
       v-if="markdownParts.frontmatter"
       class="flex items-center gap-2 border-b border-default px-4 py-2 text-xs text-muted"
@@ -31,11 +128,14 @@ const editorProps = {
     </div>
 
     <UEditor
+      ref="editorComponent"
       v-slot="{ editor }"
       v-model="editableBody"
       content-type="markdown"
       :editor-props="editorProps"
       :starter-kit="{ link: { openOnClick: false } }"
+      :on-paste="onPaste"
+      :on-drop="(event, _slice, moved) => onDrop(event, moved)"
       placeholder="Write, or type '/' for commands…"
       class="min-h-[55vh] w-full"
       :ui="{
@@ -45,11 +145,16 @@ const editorProps = {
       }"
     >
       <div class="sticky top-16 z-10 overflow-x-auto border-b border-default bg-default/95 px-2 py-1.5 backdrop-blur-lg">
-        <UEditorToolbar
-          :editor="editor"
-          :items="noteToolbarItems"
-          class="min-w-max"
-        />
+        <div class="flex min-w-max items-center gap-1">
+          <UEditorToolbar
+            :editor="editor"
+            :items="noteToolbarItems"
+          />
+          <NoteAttachmentButton
+            :uploading="uploading"
+            @select="attachFiles(editor, $event)"
+          />
+        </div>
       </div>
 
       <UEditorToolbar

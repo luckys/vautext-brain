@@ -48,6 +48,22 @@ async function openToday() {
           @click="openToday"
         />
         <UButton
+          to="/tags"
+          size="lg"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-tags"
+          label="Browse tags"
+        />
+        <UButton
+          to="/graph"
+          size="lg"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-orbit"
+          label="Explore graph"
+        />
+        <UButton
           v-if="recent[0]"
           :to="`/notes/${recent[0].id}`"
           size="lg"

@@ -288,6 +288,26 @@ watch([() => props.activeId, tree], ([activeId, items]) => {
     </nav>
     <div class="border-t border-default p-3">
       <UButton
+        to="/tags"
+        block
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-tags"
+        label="Tags"
+        class="justify-start"
+        @click="emit('close')"
+      />
+      <UButton
+        to="/graph"
+        block
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-orbit"
+        label="Graph"
+        class="justify-start"
+        @click="emit('close')"
+      />
+      <UButton
         to="/trash"
         block
         color="neutral"

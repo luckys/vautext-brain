@@ -10,7 +10,7 @@
       />
     </span>
     <span>
-      <span class="block text-sm font-semibold tracking-tight text-highlighted">Open Vault</span>
+      <span class="block text-sm font-semibold tracking-tight text-highlighted">Vautext Brain</span>
       <span class="block text-xs text-muted">Personal knowledge</span>
     </span>
   </NuxtLink>

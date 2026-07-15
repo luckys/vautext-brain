@@ -23,12 +23,18 @@ importers:
       '@nuxtjs/mdc':
         specifier: ^0.22.1
         version: 0.22.1(magicast@0.5.3)
+      '@tursodatabase/serverless':
+        specifier: ^1.2.3
+        version: 1.2.3
       '@vite-pwa/nuxt':
         specifier: ^1.1.1
         version: 1.1.1(magicast@0.5.3)(vite@7.3.3(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.47.1)(tsx@4.23.0)(yaml@2.9.0))(workbox-build@7.4.1)(workbox-window@7.4.1)
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
+      h3:
+        specifier: 1.15.11
+        version: 1.15.11
       jose:
         specifier: ^6.2.3
         version: 6.2.3
@@ -2907,6 +2913,9 @@ packages:
   '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1':
     resolution: {integrity: sha512-/67zpWDBLV+oYAEL682s1ktXL0HgqX76f6gaVGkGnVZlBbm1zd0v4Bz8MFF2GGhoX9rvfq3KSQHubFHwa6w6/Q==}
     engines: {node: '>=12'}
+
+  '@tursodatabase/serverless@1.2.3':
+    resolution: {integrity: sha512-87eVBBr2I/CXClKcVzbtgPG5JI+kIs7ZTYa2eqlQEqGPmtCmTowMjP2M8ohJyPxXa5Aciz0+NyZNvDekRyMUZQ==}
 
   '@tybys/wasm-util@0.10.2':
     resolution: {integrity: sha512-RoBvJ2X0wuKlWFIjrwffGw1IqZHKQqzIchKaadZZfnNpsAYp2mM0h36JtPCjNDAHGgYez/15uMBpfGwchhiMgg==}
@@ -10229,6 +10238,8 @@ snapshots:
       json5: 2.2.3
       magic-string: 0.30.21
       string.prototype.matchall: 4.0.12
+
+  '@tursodatabase/serverless@1.2.3': {}
 
   '@tybys/wasm-util@0.10.2':
     dependencies:

@@ -6,6 +6,7 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ quickSwitch: [] }>()
 const colorMode = useColorMode()
 const toast = useToast()
+const auth = useAuth()
 const { opening: dailyNoteOpening, openDailyNote } = useDailyNote()
 const searchTerm = shallowRef('')
 
@@ -57,6 +58,18 @@ const groups = computed<CommandPaletteGroup[]>(() => [
         onSelect: () => openRoute('/')
       },
       {
+        label: 'Browse tags',
+        description: 'Explore themes across the vault',
+        icon: 'i-lucide-tags',
+        onSelect: () => openRoute('/tags')
+      },
+      {
+        label: 'Open graph view',
+        description: 'Explore connections across the vault',
+        icon: 'i-lucide-orbit',
+        onSelect: () => openRoute('/graph')
+      },
+      {
         label: 'Open Trash',
         description: 'Restore or permanently delete notes',
         icon: 'i-lucide-trash-2',
@@ -75,7 +88,19 @@ const groups = computed<CommandPaletteGroup[]>(() => [
         onSelect: toggleColorMode
       }
     ]
-  }
+  },
+  ...(auth.config.value?.mode === 'turso'
+    ? [{
+        id: 'account',
+        label: 'Account',
+        items: [{
+          label: 'Sign out',
+          description: 'End this browser session',
+          icon: 'i-lucide-log-out',
+          onSelect: signOut
+        }]
+      }]
+    : [])
 ])
 
 function close() {
@@ -110,6 +135,20 @@ async function openToday() {
 function toggleColorMode() {
   colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
   close()
+}
+
+async function signOut() {
+  close()
+  try {
+    await auth.logout()
+  } catch {
+    toast.add({
+      title: 'Could not sign out',
+      description: auth.error.value?.message || 'Please try again.',
+      color: 'error',
+      icon: 'i-lucide-circle-alert'
+    })
+  }
 }
 
 defineShortcuts({

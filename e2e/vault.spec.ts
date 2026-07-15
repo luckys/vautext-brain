@@ -1,9 +1,9 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import type { Note, TrashedNoteSummary } from '../shared/contracts/notes'
 
-async function createNote(request: APIRequestContext, input: { title: string, path: string, content: string }) {
+async function createNote(request: APIRequestContext, input: { title: string, path: string, content: string, tags?: string[] }) {
   const response = await request.post('/api/notes', {
-    data: { ...input, tags: ['e2e'] }
+    data: { ...input, tags: input.tags ?? ['e2e'] }
   })
   expect(response.status()).toBe(201)
   const note = await response.json() as Note
@@ -67,6 +67,8 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
     await expect(commandPalette).toBeFocused()
     await expect(page.getByRole('option', { name: /Open today's daily note/ })).toBeVisible()
     await expect(page.getByRole('option', { name: /Meeting note/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /Browse tags/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /Open graph view/ })).toBeVisible()
     await commandPalette.fill('Open a note')
     await expect(page.getByRole('option', { name: /Open a note/ })).toHaveAttribute('data-highlighted')
     await page.keyboard.press('Enter')
@@ -98,6 +100,21 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
     const boldButton = bubbleToolbar.getByRole('button', { name: 'Bold' })
     await expect(boldButton).toBeVisible()
     await expect(boldButton.locator('.iconify')).not.toHaveCSS('mask-image', 'none')
+
+    const attachmentName = `diagram-${suffix}.svg`
+    const attachmentPath = `attachments/${attachmentName.toLocaleLowerCase()}`
+    const uploadResponse = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().includes(`/api/assets/${attachmentPath}`))
+    await page.locator('input[type="file"]').setInputFiles({
+      name: attachmentName,
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="purple"/></svg>')
+    })
+    await uploadResponse
+    await expect(page.getByText('Attachment added', { exact: true })).toBeVisible()
+    await expect(editor).toContainText(`![[${attachmentPath}]]`)
+    await page.getByRole('button', { name: 'Split' }).click()
+    await expect(page.locator(`.note-preview img[src="/api/assets/${attachmentPath}"]`)).toBeVisible()
+
     const saveResponse = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().endsWith(`/api/notes/${main.id}`))
     await editor.fill(`${main.content}\n\nSearch marker ${suffix}.`)
     await saveResponse
@@ -115,6 +132,84 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
     await deleteNote(request, main)
     await deleteNote(request, linked)
   }
+})
+
+test('explores linked notes in the knowledge graph', async ({ page, request }, testInfo) => {
+  const suffix = `${Date.now()}-${testInfo.project.name}`
+  const target = await createNote(request, {
+    title: `Graph Target ${suffix}`,
+    path: `e2e/${suffix}/graph-target.md`,
+    content: `# Graph Target ${suffix}`
+  })
+  const source = await createNote(request, {
+    title: `Graph Source ${suffix}`,
+    path: `e2e/${suffix}/graph-source.md`,
+    content: `# Graph Source ${suffix}\n\n[[Graph Target ${suffix}]]`
+  })
+
+  try {
+    await page.goto('/graph')
+    await expect(page).toHaveURL('/graph')
+    await expect(page.getByRole('heading', { name: 'Knowledge graph' })).toBeVisible()
+
+    const sourceNode = page.getByRole('link', { name: `Open Graph Source ${suffix}` })
+    const targetNode = page.getByRole('link', { name: `Open Graph Target ${suffix}` })
+    await expect(sourceNode).toBeVisible()
+    await expect(targetNode).toBeVisible()
+    await sourceNode.click()
+    await expect(page.getByText(`Graph Source ${suffix}`, { exact: true })).toBeVisible()
+    await expect(page.getByText(source.path, { exact: true })).toBeVisible()
+    await targetNode.press('Enter')
+    await expect(page).toHaveURL(`/notes/${target.id}`)
+  } finally {
+    await deleteNote(request, source)
+    await deleteNote(request, target)
+  }
+})
+
+test('browses notes by tag', async ({ page, request }, testInfo) => {
+  const suffix = `${Date.now()}-${testInfo.project.name}`
+  const tag = `thread-${suffix}`.toLocaleLowerCase()
+  const first = await createNote(request, {
+    title: `Tagged First ${suffix}`,
+    path: `e2e/${suffix}/tagged-first.md`,
+    tags: [tag, 'e2e'],
+    content: `# Tagged First ${suffix}`
+  })
+  const second = await createNote(request, {
+    title: `Tagged Second ${suffix}`,
+    path: `e2e/${suffix}/tagged-second.md`,
+    tags: [tag],
+    content: `# Tagged Second ${suffix}`
+  })
+
+  try {
+    await page.goto(`/tags?tag=${encodeURIComponent(tag)}`)
+    await expect(page.getByRole('heading', { name: 'Tags', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: `#${tag}`, exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: new RegExp(`Tagged First ${suffix}`) })).toBeVisible()
+    await expect(page.getByRole('link', { name: new RegExp(`Tagged Second ${suffix}`) })).toBeVisible()
+
+    await page.getByRole('link', { name: new RegExp(`Tagged First ${suffix}`) }).click()
+    await expect(page).toHaveURL(`/notes/${first.id}`)
+    const contextButton = page.getByRole('button', { name: 'Open note context' })
+    if (await contextButton.isVisible()) await contextButton.click()
+    await expect(page.getByRole('link', { name: `#${tag}`, exact: true })).toBeVisible()
+  } finally {
+    await deleteNote(request, first)
+    await deleteNote(request, second)
+  }
+})
+
+test('shows Cloudflare Access login and registration guidance', async ({ page }) => {
+  await page.goto('/login')
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
+  await expect(page.getByText('Identity is managed by your Zero Trust policy.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continue with Cloudflare Access' })).toBeVisible()
+
+  await page.goto('/register')
+  await expect(page.getByRole('heading', { name: 'Create the owner' })).toBeVisible()
+  await expect(page.getByText('Create and authorize identities in Cloudflare Zero Trust.')).toBeVisible()
 })
 
 test('moves a note to trash and restores it', async ({ page, request }, testInfo) => {

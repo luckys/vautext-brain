@@ -1,6 +1,6 @@
-# Open Vault
+# Vautext Brain
 
-Open Vault is a private, self-hosted Markdown knowledge vault built with Nuxt 4,
+Vautext Brain is a private, self-hosted Markdown knowledge vault built with Nuxt 4,
 Nuxt UI, Cloudflare Workers, and R2. One deployment represents one personal
 vault. It does not require a database and keeps note content as portable
 Markdown objects.
@@ -17,11 +17,16 @@ Markdown objects.
 - Autosave existing notes after a short pause while retaining manual save shortcuts.
 - Nuxt Content's MDC renderer with Shiki syntax highlighting for code blocks.
 - Obsidian wikilinks, relative links, embeds, outgoing links, and derived backlinks.
+- Interactive knowledge graph with connection search, filtering, and note navigation.
+- Tag explorer with theme counts, filtering, and deep links to tagged notes.
 - UUID v7 identifiers that remain stable when titles or logical paths change.
 - Tags, canonical vault paths, and outgoing wikilinks stored as R2 object metadata.
 - Authenticated binary attachment storage and server-side full-text search.
+- Upload attachments from the editor by file picker, paste, or drag and drop.
 - Optimistic concurrency with R2 ETags to prevent silent overwrites.
 - Cloudflare Access authentication for the owner and service-token agents.
+- Configurable authentication through whole-host Cloudflare Access or a one-owner Turso account.
+- One-time owner registration protected by a deployment bootstrap secret.
 - Installable PWA shell with responsive desktop and mobile navigation.
 - Typed contracts shared by the Nuxt client and server.
 
@@ -75,6 +80,77 @@ NUXT_LOCAL_AUTH_BYPASS=true pnpm dev:remote
 ```
 
 Normal `pnpm dev` and `pnpm test:e2e` continue using local emulated R2 storage.
+
+## Authentication modes
+
+`NUXT_AUTH_MODE` selects exactly one authentication boundary. It defaults to
+`access`, preserving the original deployment model. Unknown modes and incomplete
+mode configuration fail closed.
+
+### Cloudflare Access
+
+Use `NUXT_AUTH_MODE=access` and protect the entire public hostname with a
+Cloudflare Access self-hosted application. Unauthenticated requests are stopped
+at Cloudflare before they can reach Vautext Brain, so Cloudflare normally shows
+its own identity-provider login instead of the application's `/login` page. The
+Worker still verifies the Access JWT issuer, audience, owner email, and optional
+service-token principal on every API request.
+
+Required private runtime values:
+
+```env
+NUXT_AUTH_MODE=access
+NUXT_ALLOWED_EMAIL=owner@example.com
+NUXT_ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
+NUXT_ACCESS_AUDIENCE=your-access-application-aud-tag
+```
+
+### Turso owner account
+
+Use `NUXT_AUTH_MODE=turso` when Vautext Brain should own login. This mode stores
+one owner record in a remote Turso SQLite database. It never supports public
+multi-user signup: `/register` is open only while `auth_owner` is empty, requires
+a separate high-entropy bootstrap secret, and closes atomically after the first
+successful insert.
+
+Create a Turso database and a least-privilege token, then configure `.env` for
+the migration command:
+
+```env
+NUXT_AUTH_MODE=turso
+NUXT_TURSO_DATABASE_URL=https://your-database.turso.io
+NUXT_TURSO_AUTH_TOKEN=your-database-token
+NUXT_AUTH_SESSION_SECRET=<output of openssl rand -base64 32>
+NUXT_AUTH_BOOTSTRAP_SECRET=<different output of openssl rand -base64 32>
+```
+
+Apply the versioned, idempotent schema before serving traffic:
+
+```bash
+pnpm migrate:auth
+```
+
+Deploy those values as Worker secrets, not plaintext Wrangler `vars`. Open
+`/register`, create the owner, then remove or rotate
+`NUXT_AUTH_BOOTSTRAP_SECRET`. Login continues without it once an owner exists.
+Passwords are limited to 12-128 UTF-8 bytes and stored with versioned
+PBKDF2-HMAC-SHA256 parameters, a random salt, and 600,000 iterations. Sessions
+are signed for 12 hours and use an HTTP-only, `SameSite=Lax`, Secure `__Host-`
+cookie.
+
+Turso mode must be served only over HTTPS and must not sit behind a whole-host
+Access policy, otherwise `/login` and the initial `/register` cannot be reached.
+Configure Cloudflare rate limiting for `/api/auth/login` and
+`/api/auth/register`; database-backed atomic limits provide an additional five
+attempts per 15-minute window per source IP, plus an account-specific login
+limit. Use a Workers plan whose CPU allowance can handle the configured PBKDF2
+cost and benchmark login in the deployed environment.
+
+Changing `NUXT_AUTH_SESSION_SECRET` invalidates every existing local session.
+For intentional lost-password recovery, first back up the Turso database, delete
+only `auth_owner` with the Turso shell, rotate the session secret, configure a
+new bootstrap secret, and repeat `/register`. Pointing the app at a different
+empty database also creates a fresh one-time bootstrap boundary.
 
 Quality checks:
 
@@ -164,7 +240,8 @@ Asset paths follow the same canonical path rules but may use any file extension.
 `PUT` accepts raw binary (up to 25 MB) and preserves its bytes; its `Content-Type`
 is stored with the object. Asset summaries include path, MIME type, size, ETag,
 upload time, and SHA-256 hash. `GET` returns the raw body with MIME, size, and
-ETag headers. Notes, assets, and the search index all require Access auth.
+ETag headers. Notes, assets, and the search index all require the selected
+authentication mode.
 
 ## Cloudflare deployment
 
@@ -174,10 +251,12 @@ ETag headers. Notes, assets, and the search index all require Access auth.
    used by the Worker; `bucket_name` selects the physical Cloudflare bucket.
    Both notes (`notes/`) and attachments (`assets/`) are stored there.
 2. Build and deploy with `pnpm deploy`.
-3. Create one Cloudflare Access application covering every public hostname,
-   including the `workers.dev` route if it remains enabled.
-4. Add an Allow policy for the vault owner.
-5. Configure the following Worker secrets or environment variables:
+3. For `access` mode, create one Cloudflare Access application covering every
+   public hostname, including the `workers.dev` route if it remains enabled,
+   and add an Allow policy for the vault owner. For `turso` mode, do not apply a
+   whole-host Access policy; rely on the application's session middleware.
+4. Configure the secrets required by the selected authentication mode. Example
+   Access values:
 
 ```env
 NUXT_ALLOWED_EMAIL=owner@example.com
@@ -190,15 +269,15 @@ owner identity. A public route that bypasses Access must not be exposed.
 
 ## Agent access
 
-Create a Cloudflare Access service token and add a Service Auth policy to the
-same Access application. Configure its signed principal:
+In `access` mode, create a Cloudflare Access service token and add a Service Auth
+policy to the same Access application. Configure its signed principal:
 
 ```env
 NUXT_ALLOWED_SERVICE_PRINCIPAL=service-token-common-name
 ```
 
 The agent sends `CF-Access-Client-Id` and `CF-Access-Client-Secret` to the same
-API. Open Vault stores neither credential. Keep them in the agent's secret
+API. Vautext Brain stores neither credential. Keep them in the agent's secret
 store and scope the Access policy to this application.
 
 ## Current scope
@@ -212,4 +291,4 @@ readable from R2 without an application-specific body prefix.
 
 ## License
 
-Open Vault is released under the MIT License.
+Vautext Brain is released under the MIT License.

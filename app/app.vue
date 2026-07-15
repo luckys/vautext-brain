@@ -11,7 +11,7 @@ useHead({
   }
 })
 
-const title = 'Open Vault'
+const title = 'Vautext Brain'
 const description = 'A calm, private space for connected notes.'
 
 useSeoMeta({

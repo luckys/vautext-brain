@@ -5,6 +5,7 @@ import { getNoteTemplate } from '~/utils/note-templates'
 
 const route = useRoute('/notes/new')
 const { createNote, error, clearError } = useNotes()
+const { assets, fetchAssets } = useAssets()
 const saving = shallowRef(false)
 const dirty = shallowRef(false)
 const folder = safeFolderContext(route.query.folder)
@@ -17,6 +18,7 @@ const initial: NoteInput = {
 }
 
 clearError()
+onMounted(() => void fetchAssets())
 
 useUnsavedChanges(dirty)
 
@@ -51,6 +53,7 @@ onBeforeUnmount(clearError)
     <NoteEditorForm
       :initial="initial"
       :initial-template-id="initialTemplate?.id"
+      :assets="assets ?? []"
       :saving="saving"
       mode="create"
       @save="create"

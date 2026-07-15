@@ -53,6 +53,11 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    authMode: 'access',
+    tursoDatabaseUrl: '',
+    tursoAuthToken: '',
+    authSessionSecret: '',
+    authBootstrapSecret: '',
     allowedEmail: '',
     allowedServicePrincipal: '',
     accessTeamDomain: '',
@@ -62,9 +67,6 @@ export default defineNuxtConfig({
 
   serverDir: 'server',
 
-  routeRules: {
-    '/': { prerender: true }
-  },
   future: {
     compatibilityVersion: 5
   },
@@ -118,8 +120,8 @@ export default defineNuxtConfig({
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: 'Open Vault',
-      short_name: 'Open Vault',
+      name: 'Vautext Brain',
+      short_name: 'Vautext Brain',
       description: 'A private, self-hosted Markdown knowledge vault.',
       theme_color: '#0d9488',
       background_color: '#0b1120',

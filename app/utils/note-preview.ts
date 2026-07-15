@@ -25,6 +25,11 @@ function encodedAssetPath(path: string) {
   return path.split('/').map(encodeURIComponent).join('/')
 }
 
+function embeddedAsset(asset: AssetSummary, label: string) {
+  const url = `/api/assets/${encodedAssetPath(asset.path)}`
+  return asset.mimeType.startsWith('image/') ? `![${label}](${url})` : `[${label}](${url})`
+}
+
 function decodedAssetPath(path: string) {
   try {
     return decodeURIComponent(path)
@@ -54,7 +59,7 @@ function replaceWikilinks(line: string, notes: readonly NoteSummary[], assets: r
 
     if (embedMarker) {
       const asset = resolveAsset(target, assets)
-      if (asset) return `![${label}](/api/assets/${encodedAssetPath(asset.path)})`
+      if (asset) return embeddedAsset(asset, label)
     }
 
     const resolution = resolveWikilink(target, [...notes], sourcePath)
