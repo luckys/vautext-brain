@@ -134,6 +134,57 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
   }
 })
 
+test('imports text files and skips existing note paths', async ({ page, request }, testInfo) => {
+  const suffix = `${Date.now()}-${testInfo.project.name}`.toLocaleLowerCase()
+  const existing = await createNote(request, {
+    title: `Existing import ${suffix}`,
+    path: `existing-${suffix}.md`,
+    content: '# Keep this content'
+  })
+  const importedPaths = [`markdown-${suffix}.md`, `plain-${suffix}.md`]
+
+  try {
+    await page.goto('/')
+    await expect(page.locator('[data-vault-hydrated="true"]')).toBeAttached()
+    const navigationButton = page.getByRole('button', { name: 'Open note navigation' })
+    if (await navigationButton.isVisible()) await navigationButton.click()
+    await page.getByRole('button', { name: 'Import text' }).click()
+
+    await page.getByLabel('Choose text files to import').setInputFiles([
+      {
+        name: `markdown-${suffix}.md`,
+        mimeType: 'text/markdown',
+        buffer: Buffer.from(`---\ntags: [imported, e2e]\n---\n# Markdown ${suffix}\n`)
+      },
+      {
+        name: `plain-${suffix}.txt`,
+        mimeType: 'text/plain',
+        buffer: Buffer.from(`Plain text ${suffix}`)
+      },
+      {
+        name: `existing-${suffix}.md`,
+        mimeType: 'text/markdown',
+        buffer: Buffer.from('# This must not replace the existing note')
+      }
+    ])
+
+    await expect(page.getByText('2 ready, 1 existing or duplicate')).toBeVisible()
+    await page.getByRole('button', { name: 'Import 2' }).click()
+    await expect(page.getByText('Imported 2; skipped 1')).toBeVisible({ timeout: 30_000 })
+
+    const notes = await request.get('/api/notes')
+    const summaries = await notes.json() as Note[]
+    expect(importedPaths.every(path => summaries.some(note => note.path === path))).toBe(true)
+    const persistedExisting = await request.get(`/api/notes/${existing.id}`)
+    expect((await persistedExisting.json() as Note).content).toBe('# Keep this content')
+  } finally {
+    const notes = await request.get('/api/notes')
+    const summaries = await notes.json() as Note[]
+    for (const note of summaries.filter(item => importedPaths.includes(item.path))) await deleteNote(request, note)
+    await deleteNote(request, existing)
+  }
+})
+
 test('explores linked notes in the knowledge graph', async ({ page, request }, testInfo) => {
   const suffix = `${Date.now()}-${testInfo.project.name}`
   const target = await createNote(request, {

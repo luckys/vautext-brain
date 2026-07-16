@@ -25,10 +25,11 @@ interface VaultTreeNoteItem extends TreeItem {
 type VaultTreeItem = VaultTreeFolderItem | VaultTreeNoteItem
 
 const props = defineProps<{ notes: readonly NoteSummary[], activeId?: string, loading: boolean, error?: string }>()
-const emit = defineEmits<{ close: [], retry: [], quickSwitch: [], commandPalette: [] }>()
+const emit = defineEmits<{ close: [], retry: [], quickSwitch: [], commandPalette: [], importNotes: [] }>()
 const colorMode = useColorMode()
 const { query, results, loading: searchLoading, error: searchError, search } = useVaultSearch()
 const expandedPaths = useState<string[]>('vault-expanded-folders', () => [])
+const importReady = shallowRef(false)
 const treeElements = { root: 'ul', link: 'div' } as const
 const tree = computed(() => buildNoteTree(props.notes).map(toTreeItem))
 const searching = computed(() => query.value.trim().length > 0)
@@ -96,6 +97,10 @@ watch([() => props.activeId, tree], ([activeId, items]) => {
   const ancestors = findAncestorPaths(items, activeId)
   if (ancestors) expandedPaths.value = [...new Set([...expandedPaths.value, ...ancestors])]
 }, { immediate: true })
+
+onMounted(() => {
+  importReady.value = true
+})
 </script>
 
 <template>
@@ -147,6 +152,16 @@ watch([() => props.activeId, tree], ([activeId, items]) => {
         icon="i-lucide-plus"
         label="New note"
         @click="emit('close')"
+      />
+      <UButton
+        class="mt-2"
+        block
+        color="neutral"
+        variant="soft"
+        icon="i-lucide-folder-input"
+        label="Import text"
+        :disabled="!importReady || loading || Boolean(error)"
+        @click="emit('importNotes')"
       />
       <UInput
         v-model="query"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import NoteSidebar from '~/components/vault/NoteSidebar.vue'
+import NoteImportDialog from '~/components/vault/NoteImportDialog.vue'
 import VaultCommandPalette from '~/components/vault/VaultCommandPalette.vue'
 import VaultQuickSwitcher from '~/components/vault/VaultQuickSwitcher.vue'
 
@@ -8,14 +9,22 @@ const { notes, isLoading, listError, fetchNotes } = useNotes()
 const mobileOpen = shallowRef(false)
 const commandPaletteOpen = shallowRef(false)
 const quickSwitcherOpen = shallowRef(false)
+const importOpen = shallowRef(false)
+const hydrated = shallowRef(false)
 const activeId = computed(() => typeof route.params.noteId === 'string' ? route.params.noteId : undefined)
 
 onMounted(() => {
+  hydrated.value = true
   if (!notes.value.length) fetchNotes()
 })
 
 function closeMobile() {
   mobileOpen.value = false
+}
+
+function openImport() {
+  mobileOpen.value = false
+  importOpen.value = true
 }
 
 watch(() => route.fullPath, closeMobile)
@@ -28,7 +37,10 @@ watch(quickSwitcherOpen, (value) => {
 </script>
 
 <template>
-  <div class="h-dvh overflow-hidden bg-default text-default">
+  <div
+    class="h-dvh overflow-hidden bg-default text-default"
+    :data-vault-hydrated="hydrated"
+  >
     <div class="grid h-full lg:grid-cols-[19rem_minmax(0,1fr)]">
       <NoteSidebar
         class="hidden border-r border-default lg:flex"
@@ -38,6 +50,7 @@ watch(quickSwitcherOpen, (value) => {
         :error="listError?.message"
         @command-palette="commandPaletteOpen = true"
         @quick-switch="quickSwitcherOpen = true"
+        @import-notes="openImport"
         @retry="fetchNotes"
       />
       <main class="relative min-w-0 overflow-y-auto">
@@ -70,6 +83,7 @@ watch(quickSwitcherOpen, (value) => {
           @close="closeMobile"
           @command-palette="commandPaletteOpen = true"
           @quick-switch="quickSwitcherOpen = true"
+          @import-notes="openImport"
           @retry="fetchNotes"
         />
       </template>
@@ -85,6 +99,11 @@ watch(quickSwitcherOpen, (value) => {
       :notes="notes"
       :active-id="activeId"
       :loading="isLoading"
+    />
+
+    <NoteImportDialog
+      v-model:open="importOpen"
+      :existing-paths="notes.map(note => note.path)"
     />
   </div>
 </template>
