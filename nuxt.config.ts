@@ -4,11 +4,10 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@nuxt/ui',
-    '@nuxtjs/mdc',
-    '@vite-pwa/nuxt'
+    '@nuxtjs/mdc'
   ],
   devtools: {
-    enabled: true
+    enabled: process.env.NODE_ENV === 'development'
   },
 
   css: ['~/assets/css/main.css'],
@@ -53,16 +52,14 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    authMode: 'access',
+    appOrigin: '',
+    githubClientId: '',
+    githubClientSecret: '',
+    githubOwnerId: '',
     tursoDatabaseUrl: '',
     tursoAuthToken: '',
-    authSessionSecret: '',
-    authBootstrapSecret: '',
-    allowedEmail: '',
-    allowedServicePrincipal: '',
-    accessTeamDomain: '',
-    accessAudience: '',
-    localAuthBypass: false
+    localAuthBypass: false,
+    unauthenticatedTestMode: false
   },
 
   serverDir: 'server',
@@ -113,38 +110,6 @@ export default defineNuxtConfig({
         'lucide:strikethrough',
         'lucide:type',
         'lucide:undo-2'
-      ]
-    }
-  },
-
-  pwa: {
-    registerType: 'autoUpdate',
-    manifest: {
-      name: 'Vautext Brain',
-      short_name: 'Vautext Brain',
-      description: 'A private, self-hosted Markdown knowledge vault.',
-      theme_color: '#0d9488',
-      background_color: '#0b1120',
-      display: 'standalone',
-      start_url: '/',
-      icons: [
-        {
-          src: '/icon.svg',
-          sizes: 'any',
-          type: 'image/svg+xml',
-          purpose: 'any maskable'
-        }
-      ]
-    },
-    workbox: {
-      navigateFallback: '/',
-      globPatterns: ['**/*.{js,css,html,svg,ico,woff2}'],
-      runtimeCaching: [
-        {
-          urlPattern: ({ url }: { url: URL }) => url.pathname === '/api/notes' || url.pathname.startsWith('/api/notes/'),
-          handler: 'NetworkOnly',
-          method: 'GET'
-        }
       ]
     }
   }

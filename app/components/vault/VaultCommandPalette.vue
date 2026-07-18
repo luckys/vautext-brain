@@ -89,18 +89,16 @@ const groups = computed<CommandPaletteGroup[]>(() => [
       }
     ]
   },
-  ...(auth.config.value?.mode === 'turso'
-    ? [{
-        id: 'account',
-        label: 'Account',
-        items: [{
-          label: 'Sign out',
-          description: 'End this browser session',
-          icon: 'i-lucide-log-out',
-          onSelect: signOut
-        }]
-      }]
-    : [])
+  {
+    id: 'account',
+    label: 'Account',
+    items: [{
+      label: 'Sign out',
+      description: 'End this GitHub-authenticated session',
+      icon: 'i-lucide-log-out',
+      onSelect: signOut
+    }]
+  }
 ])
 
 function close() {

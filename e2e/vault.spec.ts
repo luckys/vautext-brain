@@ -243,8 +243,11 @@ test('browses notes by tag', async ({ page, request }, testInfo) => {
 
     await page.getByRole('link', { name: new RegExp(`Tagged First ${suffix}`) }).click()
     await expect(page).toHaveURL(`/notes/${first.id}`)
-    const contextButton = page.getByRole('button', { name: 'Open note context' })
-    if (await contextButton.isVisible()) await contextButton.click()
+    if (testInfo.project.name === 'mobile-chromium') {
+      const contextButton = page.getByRole('button', { name: 'Open note context' })
+      await expect(contextButton).toBeVisible()
+      await contextButton.click()
+    }
     await expect(page.getByRole('link', { name: `#${tag}`, exact: true })).toBeVisible()
   } finally {
     await deleteNote(request, first)
@@ -252,15 +255,45 @@ test('browses notes by tag', async ({ page, request }, testInfo) => {
   }
 })
 
-test('shows Cloudflare Access login and registration guidance', async ({ page }) => {
+test('shows GitHub owner sign-in and redirects registration', async ({ page }) => {
+  await page.route('**/api/auth/config', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ mode: 'github', authorizeUrl: '/api/auth/github/authorize' }) }))
+  await page.route('**/api/auth/session', route => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Authentication required' }) }))
   await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
-  await expect(page.getByText('Identity is managed by your Zero Trust policy.')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Continue with Cloudflare Access' })).toBeVisible()
+  await expect(page.getByText('Only the configured vault owner can continue.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue with GitHub' })).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
 
   await page.goto('/register')
-  await expect(page.getByRole('heading', { name: 'Create the owner' })).toBeVisible()
-  await expect(page.getByText('Create and authorize identities in Cloudflare Zero Trust.')).toBeVisible()
+  await expect(page).toHaveURL('/login')
+
+  await page.goto('/login?error=wrong_owner')
+  await expect(page.getByRole('alert')).toContainText('Account not authorized')
+})
+
+test('signs out through the command palette', async ({ page }) => {
+  let logoutPosts = 0
+  await page.route(/\/api\/auth\/config/, route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ mode: 'github', authorizeUrl: '/api/auth/github/authorize' }) }))
+  await page.route(/\/api\/auth\/session/, async (route) => {
+    if (logoutPosts) {
+      await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Authentication required' }) })
+      return
+    }
+    await route.continue()
+  })
+  await page.route(/\/api\/auth\/logout/, async (route) => {
+    expect(route.request().method()).toBe('POST')
+    logoutPosts += 1
+    await route.fulfill({ status: 204 })
+  })
+  await page.goto('/')
+  await expect(page.locator('[data-vault-hydrated="true"]')).toBeAttached()
+  await page.keyboard.press('Control+p')
+  const palette = page.getByPlaceholder('Type a command…')
+  await palette.fill('Sign out')
+  await page.getByRole('option', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL('/login')
+  expect(logoutPosts).toBe(1)
 })
 
 test('moves a note to trash and restores it', async ({ page, request }, testInfo) => {

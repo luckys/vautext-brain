@@ -1,23 +1,22 @@
 <script setup lang="ts">
-import type { CredentialsSubmission } from '~/components/auth/CredentialsForm.vue'
-import CredentialsForm from '~/components/auth/CredentialsForm.vue'
-import { safeAuthRedirect } from '~/utils/auth-redirect'
-
 definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Sign in · Vautext Brain' })
 
 const route = useRoute()
 const auth = useAuth()
-auth.clearError()
 
-async function submit(value: CredentialsSubmission) {
-  try {
-    await auth.login({ email: value.email, password: value.password })
-  } catch {
-    // The composable exposes the request error without discarding the form.
-    return
-  }
-  await navigateTo(safeAuthRedirect(route.query.redirect))
+const recovery = computed(() => {
+  const code = typeof route.query.error === 'string' ? route.query.error : ''
+  return {
+    cancelled: { title: 'Sign-in cancelled', description: 'You can try signing in with GitHub again.' },
+    invalid_transaction: { title: 'Sign-in expired', description: 'Start a new GitHub sign-in from this page.' },
+    wrong_owner: { title: 'Account not authorized', description: 'Sign out of GitHub and use the configured owner account.' },
+    provider_error: { title: 'GitHub sign-in unavailable', description: 'Please wait a moment and try again.' }
+  }[code]
+})
+
+function signIn() {
+  auth.authorizeWithGitHub(route.query.redirect)
 }
 </script>
 
@@ -31,7 +30,7 @@ async function submit(value: CredentialsSubmission) {
         Your notes stay private.<br><span class="text-muted">Your ideas stay connected.</span>
       </h1>
       <p class="mt-6 max-w-lg text-base leading-7 text-toned">
-        Authentication protects the same portable Markdown vault, whether identity is managed at Cloudflare's edge or by your own Turso database.
+        A private Markdown workspace for one owner, secured by GitHub identity and a revocable Vautext session.
       </p>
     </section>
 
@@ -40,7 +39,7 @@ async function submit(value: CredentialsSubmission) {
         <div>
           <div class="mb-5 grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
             <UIcon
-              name="i-lucide-lock-keyhole"
+              name="i-simple-icons-github"
               class="size-5"
             />
           </div>
@@ -53,57 +52,36 @@ async function submit(value: CredentialsSubmission) {
         </div>
       </template>
 
-      <div
-        v-if="!auth.config.value"
-        class="space-y-3"
-        aria-label="Loading authentication"
-      >
-        <USkeleton class="h-11 w-full" />
-        <USkeleton class="h-11 w-full" />
-        <USkeleton class="h-11 w-full" />
-      </div>
-
-      <div
-        v-else-if="auth.config.value.mode === 'access'"
-        class="space-y-5"
-      >
+      <div class="space-y-5">
+        <UAlert
+          v-if="recovery"
+          role="alert"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :title="recovery.title"
+          :description="recovery.description"
+        />
         <UAlert
           color="neutral"
           variant="subtle"
-          icon="i-lucide-cloud"
-          title="Cloudflare Access"
-          description="Identity is managed by your Zero Trust policy. Cloudflare normally signs you in before this page is reached."
+          icon="i-lucide-shield-check"
+          title="Owner-only access"
+          description="Only the configured vault owner can continue. GitHub never grants access to other accounts."
         />
         <UButton
-          to="/"
-          external
           block
           size="lg"
-          icon="i-lucide-shield-check"
-          label="Continue with Cloudflare Access"
+          icon="i-simple-icons-github"
+          label="Continue with GitHub"
+          :loading="auth.loading.value"
+          :disabled="!auth.config.value"
+          @click="signIn"
         />
-      </div>
-
-      <CredentialsForm
-        v-else
-        variant="login"
-        :loading="auth.loading.value"
-        :error="auth.error.value?.message"
-        @submit="submit"
-      />
-
-      <template
-        v-if="auth.config.value?.mode === 'turso'"
-        #footer
-      >
-        <p class="text-center text-sm text-muted">
-          Fresh installation?
-          <NuxtLink
-            to="/register"
-            class="font-medium text-primary hover:underline"
-          >Create the owner account</NuxtLink>
+        <p class="text-center text-xs leading-5 text-muted">
+          You will return here after GitHub verifies your identity.
         </p>
-      </template>
+      </div>
     </UCard>
   </div>
 </template>

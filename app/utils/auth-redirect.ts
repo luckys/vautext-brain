@@ -8,6 +8,14 @@ export function safeAuthRedirect(value: unknown) {
   }
 }
 
+export function githubAuthorizeUrl(authorizeUrl: unknown, returnTo: unknown) {
+  const endpoint = authorizeUrl === '/api/auth/github/authorize'
+    ? authorizeUrl
+    : '/api/auth/github/authorize'
+  const query = new URLSearchParams({ returnTo: safeAuthRedirect(returnTo) })
+  return `${endpoint}?${query.toString()}`
+}
+
 function hasControlCharacter(value: string) {
   for (const character of value) {
     if (character.charCodeAt(0) < 32) return true

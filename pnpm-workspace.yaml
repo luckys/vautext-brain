@@ -6,3 +6,10 @@ allowBuilds:
   unrs-resolver: false
   vue-demi: false
   workerd: true
+
+overrides:
+  esbuild: 0.28.1
+  launch-editor: 2.14.1
+  shell-quote: 1.8.4
+  tar: 7.5.16
+  vite: 7.3.5

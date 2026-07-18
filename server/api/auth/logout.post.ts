@@ -1,9 +1,10 @@
 import { defineEventHandler, sendNoContent } from 'h3'
-import { requireAuthMode, requireSameOrigin } from '../../utils/auth'
-import { clearOwnerSession } from '../../utils/auth-session'
+import { githubAuth, requireSameOrigin } from '../../utils/auth'
+import { revokeOwnerSession } from '../../utils/auth-session'
 
-export default defineEventHandler((event) => {
-  if (requireAuthMode(event) === 'turso') requireSameOrigin(event)
-  clearOwnerSession(event)
+export default defineEventHandler(async (event) => {
+  const auth = githubAuth(event)
+  requireSameOrigin(event, auth.appOrigin)
+  await revokeOwnerSession(event, auth.store, auth.appOrigin.startsWith('https:'))
   return sendNoContent(event)
 })

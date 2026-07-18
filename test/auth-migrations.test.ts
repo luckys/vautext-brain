@@ -7,13 +7,16 @@ describe('auth migrations', () => {
     const execute = vi.fn()
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
     const batch = vi.fn().mockResolvedValue([])
     const client = { execute, batch } as unknown as Connection
 
     await migrateAuth(client, () => new Date('2026-07-15T00:00:00Z'))
 
     expect(AUTH_MIGRATIONS[0]?.statements[0]).toContain('CHECK (id = 1)')
-    expect(batch).toHaveBeenCalledOnce()
+    expect(AUTH_MIGRATIONS[1]?.statements[0]).toContain('github_user_id NOT GLOB \'*[^0-9]*\'')
+    expect(AUTH_MIGRATIONS[1]?.statements[0]).toContain('github_user_id NOT LIKE \'0%\'')
+    expect(batch).toHaveBeenCalledTimes(2)
     expect(batch.mock.calls[0]?.[1]).toBe('immediate')
     expect(batch.mock.calls[0]?.[0].at(-1)).toMatchObject({ args: [1, '2026-07-15T00:00:00.000Z'] })
   })
@@ -22,6 +25,7 @@ describe('auth migrations', () => {
     const execute = vi.fn()
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ version: 1 }] })
+      .mockResolvedValueOnce({ rows: [{ version: 2 }] })
     const batch = vi.fn()
     await migrateAuth({ execute, batch } as unknown as Connection)
     expect(batch).not.toHaveBeenCalled()

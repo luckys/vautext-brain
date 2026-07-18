@@ -1,23 +1,13 @@
-export type AuthMode = 'access' | 'turso'
+export type AuthMode = 'github'
 
 export interface AuthConfigResponse {
   mode: AuthMode
-  registrationOpen: boolean
+  authorizeUrl: string
 }
 
 export interface AuthSessionResponse {
   authenticated: true
   mode: AuthMode
-  principal: 'owner' | 'agent'
-  email?: string
-}
-
-export interface LoginRequest {
-  email: string
-  password: string
-}
-
-export interface RegisterRequest extends LoginRequest {
-  passwordConfirmation: string
-  bootstrapSecret: string
+  principal: 'owner'
+  githubOwnerId?: string
 }

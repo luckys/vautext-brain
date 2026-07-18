@@ -1,4 +1,5 @@
-import type { AuthConfigResponse, AuthSessionResponse, LoginRequest, RegisterRequest } from '#shared/contracts/auth'
+import type { AuthConfigResponse, AuthSessionResponse } from '#shared/contracts/auth'
+import { githubAuthorizeUrl } from '~/utils/auth-redirect'
 
 interface AuthRequestError {
   message: string
@@ -41,35 +42,11 @@ export function useAuth() {
     }
   }
 
-  async function login(input: LoginRequest) {
-    return submit('/api/auth/login', input)
-  }
-
-  async function register(input: RegisterRequest) {
-    return submit('/api/auth/register', input)
-  }
-
-  async function submit(url: '/api/auth/login' | '/api/auth/register', body: LoginRequest | RegisterRequest) {
+  function authorizeWithGitHub(returnTo: unknown) {
+    if (!import.meta.client || loading.value) return
     loading.value = true
     error.value = null
-    try {
-      session.value = await $fetch<AuthSessionResponse>(url, { method: 'POST', body })
-      await fetchConfig(true)
-      return session.value
-    } catch (cause) {
-      const requestError = normalizeAuthError(cause)
-      if (url === '/api/auth/register' && requestError.statusCode === 409) {
-        try {
-          await fetchConfig(true)
-        } catch {
-          // Preserve the registration conflict as the actionable form error.
-        }
-      }
-      error.value = requestError
-      throw error.value
-    } finally {
-      loading.value = false
-    }
+    window.location.assign(githubAuthorizeUrl(config.value?.authorizeUrl, returnTo))
   }
 
   async function logout() {
@@ -78,17 +55,13 @@ export function useAuth() {
     try {
       await $fetch('/api/auth/logout', { method: 'POST' })
       session.value = null
-      await navigateTo('/login')
+      await navigateTo('/login', { replace: true })
     } catch (cause) {
       error.value = normalizeAuthError(cause)
       throw error.value
     } finally {
       loading.value = false
     }
-  }
-
-  function clearError() {
-    error.value = null
   }
 
   return {
@@ -98,9 +71,7 @@ export function useAuth() {
     loading: readonly(loading),
     fetchConfig,
     fetchSession,
-    login,
-    register,
-    logout,
-    clearError
+    authorizeWithGitHub,
+    logout
   }
 }

@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     setResponseHeader(event, 'content-disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(filename)}`)
     setResponseHeader(event, 'x-content-type-options', 'nosniff')
     setResponseHeader(event, 'content-security-policy', 'sandbox; default-src \'none\'')
-    return sendStream(event, object.body)
+    return sendStream(event, object.body as unknown as Parameters<typeof sendStream>[1])
   } catch (error) {
     handleAssetError(error)
   }
