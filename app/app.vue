@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import { en, es } from '@nuxt/ui/locale'
+
+const { locale } = useI18nLocale()
+const { $ts, $getLocales } = useI18n()
+const uiLocale = computed(() => locale.value === 'es' ? es : en)
+const direction = computed(() => $getLocales().find(item => item.code === locale.value)?.dir ?? 'ltr')
+
 useHead({
   meta: [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' }
@@ -6,26 +13,23 @@ useHead({
   link: [
     { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }
   ],
-  htmlAttrs: {
-    lang: 'en'
-  }
+  htmlAttrs: { lang: () => locale.value, dir: () => direction.value }
 })
 
 const title = 'Vautext Brain'
-const description = 'A calm, private space for connected notes.'
+const description = computed(() => $ts('seo.description'))
 
 useSeoMeta({
   title,
-  description,
+  description: () => description.value,
   ogTitle: title,
-  ogDescription: description,
+  ogDescription: () => description.value,
   twitterCard: 'summary'
 })
 </script>
 
 <template>
-  <NuxtPwaManifest />
-  <UApp>
+  <UApp :locale="uiLocale">
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

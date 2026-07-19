@@ -5,6 +5,7 @@ import NoteContextPanel from '~/components/notes/NoteContextPanel.vue'
 import NoteEditorForm from '~/components/notes/NoteEditorForm.vue'
 
 const route = useRoute('/notes/[noteId]')
+const { $ts } = useI18n()
 const { notes, getNote, updateNote, deleteNote, error, clearError } = useNotes()
 const { assets, fetchAssets } = useAssets()
 const note = shallowRef<Note | null>(null)
@@ -19,7 +20,7 @@ const contextOpen = shallowRef(false)
 const noteId = computed(() => String(route.params.noteId))
 let loadSequence = 0
 
-useUnsavedChanges(dirty)
+useUnsavedChanges(dirty, $ts('note.leaveUnsaved'))
 
 async function load() {
   const sequence = ++loadSequence
@@ -69,7 +70,7 @@ async function save(input: NoteInput) {
 }
 
 function reloadDiscardingDraft() {
-  if (!import.meta.client || window.confirm('Discard your draft and load the latest saved version?')) void load()
+  if (!import.meta.client || window.confirm($ts('note.discard'))) void load()
 }
 
 async function remove() {
@@ -96,14 +97,14 @@ async function remove() {
     <EditorState
       v-if="loading"
       loading
-      title="Opening note"
-      description="Retrieving the latest version from your vault."
+      :title="$ts('note.opening')"
+      :description="$ts('note.openingDescription')"
       icon="i-lucide-loader-circle"
     />
     <EditorState
       v-else-if="!note"
-      title="Note unavailable"
-      :description="error?.message || 'This note may have moved or been deleted.'"
+      :title="$ts('note.unavailable')"
+      :description="error?.message || $ts('note.unavailableDescription')"
       icon="i-lucide-file-question"
       @retry="load"
     />
@@ -115,8 +116,8 @@ async function remove() {
             class="m-4 ml-16 lg:ml-4"
             :color="error.conflict ? 'warning' : 'error'"
             variant="subtle"
-            :title="error.conflict ? 'A newer version exists' : requestKind === 'delete' ? 'Could not delete note' : 'Could not save note'"
-            :description="error.conflict ? 'Your draft is safe here. Reload to review the latest saved version.' : error.message"
+            :title="error.conflict ? $ts('note.newer') : requestKind === 'delete' ? $ts('note.deleteError') : $ts('note.saveError')"
+            :description="error.conflict ? $ts('note.draftSafe') : error.message"
             :icon="error.conflict ? 'i-lucide-git-compare-arrows' : 'i-lucide-circle-alert'"
           >
             <template
@@ -127,7 +128,7 @@ async function remove() {
                 color="warning"
                 variant="soft"
                 size="xs"
-                label="Discard draft and reload"
+                :label="$ts('note.discard')"
                 @click="reloadDiscardingDraft"
               />
             </template>
@@ -137,7 +138,7 @@ async function remove() {
             icon="i-lucide-panel-right"
             color="neutral"
             variant="solid"
-            aria-label="Open note context"
+            :aria-label="$ts('note.openContext')"
             @click="contextOpen = true"
           />
           <NoteEditorForm
@@ -162,8 +163,8 @@ async function remove() {
 
       <USlideover
         v-model:open="contextOpen"
-        title="Note context"
-        description="Outgoing links and backlinks"
+        :title="$ts('note.context')"
+        :description="$ts('note.contextDescription')"
         side="right"
         :ui="{ body: 'p-0 sm:p-0' }"
       >
@@ -178,22 +179,22 @@ async function remove() {
 
       <UModal
         v-model:open="deleteModalOpen"
-        title="Move this note to trash?"
-        description="The note will leave the vault but can be restored from Trash."
+        :title="$ts('note.trashTitle')"
+        :description="$ts('note.trashDescription')"
       >
         <template #footer>
           <div class="flex w-full justify-end gap-2">
             <UButton
               color="neutral"
               variant="ghost"
-              label="Cancel"
+              :label="$ts('common.cancel')"
               :disabled="deleting"
               @click="deleteModalOpen = false"
             />
             <UButton
               color="error"
               icon="i-lucide-trash-2"
-              label="Move to trash"
+              :label="$ts('note.moveTrash')"
               :loading="deleting"
               @click="remove"
             />

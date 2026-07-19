@@ -38,6 +38,23 @@ async function deleteNote(request: APIRequestContext, note: Note) {
   }
 }
 
+test('switches the interface language and persists the preference', async ({ context, page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-vault-hydrated="true"]')).toBeVisible()
+  const navigationButton = page.getByRole('button', { name: 'Open note navigation' })
+  if (await navigationButton.isVisible()) await navigationButton.click()
+  const selector = page.getByRole('combobox', { name: 'Language' })
+  await selector.selectOption('es')
+
+  await expect.poll(async () => (await context.cookies()).find(cookie => cookie.name === 'vautext_locale')?.value).toBe('es')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Ideas conectadas.')
+
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Ideas conectadas.')
+})
+
 test('navigates, renders wikilinks, edits, and searches a vault', async ({ page, request }, testInfo) => {
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))

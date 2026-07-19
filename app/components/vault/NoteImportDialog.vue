@@ -5,6 +5,7 @@ interface SelectedImport {
   file: File
   path: string
 }
+const { $ts, $tc } = useI18n()
 
 interface ImportResult {
   created: number
@@ -70,9 +71,9 @@ async function importNotes() {
     }
 
     try {
-      if (item.file.size > 1_000_000) throw new Error('File exceeds the 1 MB note limit')
+      if (item.file.size > 1_000_000) throw new Error($ts('import.tooLarge'))
       const source = await item.file.text()
-      if (source.length > 1_000_000) throw new Error('File exceeds the 1 MB note limit')
+      if (source.length > 1_000_000) throw new Error($ts('import.tooLarge'))
       await createNote(toImportedNote(item.path, source))
       handled.add(item.path)
       nextResult.created++
@@ -81,7 +82,7 @@ async function importNotes() {
         handled.add(item.path)
         nextResult.skipped++
       } else {
-        const message = error instanceof Error ? error.message : (error as { message?: string })?.message || 'Import failed'
+        const message = error instanceof Error ? error.message : (error as { message?: string })?.message || $ts('import.failedFallback')
         nextResult.failed.push(`${item.path}: ${message}`)
       }
     } finally {
@@ -101,8 +102,8 @@ watch(open, (value) => {
 <template>
   <UModal
     v-model:open="open"
-    title="Import text notes"
-    description="Bring Markdown or plain-text files into your vault. Existing paths are left untouched."
+    :title="$ts('import.title')"
+    :description="$ts('import.description')"
     :dismissible="!importing"
     :ui="{ content: 'sm:max-w-2xl' }"
   >
@@ -113,7 +114,7 @@ watch(open, (value) => {
             color="neutral"
             variant="outline"
             icon="i-lucide-files"
-            label="Choose files"
+            :label="$ts('import.chooseFiles')"
             class="h-20 justify-center"
             :disabled="importing"
             @click="fileInput?.click()"
@@ -122,7 +123,7 @@ watch(open, (value) => {
             color="neutral"
             variant="outline"
             icon="i-lucide-folder-open"
-            label="Choose folder"
+            :label="$ts('import.chooseFolder')"
             class="h-20 justify-center"
             :disabled="importing"
             @click="folderInput?.click()"
@@ -133,7 +134,7 @@ watch(open, (value) => {
             type="file"
             multiple
             accept=".md,.markdown,.txt,text/markdown,text/plain"
-            aria-label="Choose text files to import"
+            :aria-label="$ts('import.filesLabel')"
             @change="selectFiles($event, false)"
           >
           <input
@@ -144,7 +145,7 @@ watch(open, (value) => {
             webkitdirectory
             directory
             accept=".md,.markdown,.txt,text/markdown,text/plain"
-            aria-label="Choose a folder of text files to import"
+            :aria-label="$ts('import.folderLabel')"
             @change="selectFiles($event, true)"
           >
         </div>
@@ -156,10 +157,10 @@ watch(open, (value) => {
           <div class="flex items-center justify-between gap-3 border-b border-default px-4 py-3">
             <div>
               <p class="text-sm font-medium text-highlighted">
-                {{ selected.length }} text {{ selected.length === 1 ? 'file' : 'files' }} selected
+                {{ $tc('import.selected', selected.length) }}
               </p>
               <p class="text-xs text-muted">
-                {{ readyCount }} ready<span v-if="duplicateCount">, {{ duplicateCount }} existing or duplicate</span>
+                {{ $ts('import.ready', { count: readyCount }) }}<span v-if="duplicateCount">, {{ $ts('import.duplicates', { count: duplicateCount }) }}</span>
               </p>
             </div>
             <UButton
@@ -167,7 +168,7 @@ watch(open, (value) => {
               variant="ghost"
               size="xs"
               icon="i-lucide-x"
-              label="Clear"
+              :label="$ts('common.clear')"
               :disabled="importing"
               @click="reset"
             />
@@ -197,10 +198,10 @@ watch(open, (value) => {
             class="mx-auto size-7 text-dimmed"
           />
           <p class="mt-3 text-sm font-medium text-toned">
-            Select .md, .markdown, or .txt files
+            {{ $ts('import.select') }}
           </p>
           <p class="mt-1 text-xs text-muted">
-            Folder imports preserve nested paths. The selected root folder is not added.
+            {{ $ts('import.folderHint') }}
           </p>
         </div>
 
@@ -208,15 +209,15 @@ watch(open, (value) => {
           v-if="importing"
           :model-value="processed"
           :max="selected.length"
-          aria-label="Import progress"
+          :aria-label="$ts('import.progress')"
         />
 
         <UAlert
           v-if="result"
           :color="result.failed.length ? 'warning' : 'success'"
           variant="subtle"
-          :title="`Imported ${result.created}; skipped ${result.skipped}`"
-          :description="result.failed.length ? `${result.failed.length} file(s) failed. ${result.failed[0]}` : 'Your imported notes are now available in the vault.'"
+          :title="$ts('import.result', { created: result.created, skipped: result.skipped })"
+          :description="result.failed.length ? $tc('import.failed', { count: result.failed.length, error: result.failed[0] ?? '' }) : $ts('import.success')"
         />
       </div>
     </template>
@@ -226,13 +227,13 @@ watch(open, (value) => {
         <UButton
           color="neutral"
           variant="ghost"
-          label="Close"
+          :label="$ts('common.close')"
           :disabled="importing"
           @click="open = false"
         />
         <UButton
           icon="i-lucide-file-up"
-          :label="readyCount ? `Import ${readyCount}` : 'Import'"
+          :label="readyCount ? $ts('import.importCount', { count: readyCount }) : $ts('import.import')"
           :loading="importing"
           :disabled="!readyCount || Boolean(result)"
           @click="importNotes"

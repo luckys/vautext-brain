@@ -2,18 +2,19 @@
 export type WorkspaceMode = 'read' | 'edit' | 'split'
 
 const mode = defineModel<WorkspaceMode>({ required: true })
-const items: { label: string, value: WorkspaceMode, icon: string }[] = [
-  { label: 'Read', value: 'read', icon: 'i-lucide-book-open' },
-  { label: 'Edit', value: 'edit', icon: 'i-lucide-pencil' },
-  { label: 'Split', value: 'split', icon: 'i-lucide-columns-2' }
-]
+const { $ts } = useI18n()
+const items = computed<{ label: string, value: WorkspaceMode, icon: string }[]>(() => [
+  { label: $ts('note.read'), value: 'read', icon: 'i-lucide-book-open' },
+  { label: $ts('note.edit'), value: 'edit', icon: 'i-lucide-pencil' },
+  { label: $ts('note.split'), value: 'split', icon: 'i-lucide-columns-2' }
+])
 </script>
 
 <template>
   <div
     class="flex rounded-lg bg-elevated p-1"
     role="group"
-    aria-label="Workspace mode"
+    :aria-label="$ts('note.workspaceMode')"
   >
     <UButton
       v-for="item in items"

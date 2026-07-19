@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import VaultBrand from '~/components/vault/VaultBrand.vue'
+import LanguageSelector from '~/components/vault/LanguageSelector.vue'
+
+const { $ts } = useI18n()
 </script>
 
 <template>
@@ -11,7 +14,10 @@ import VaultBrand from '~/components/vault/VaultBrand.vue'
     </div>
     <header class="relative z-10 flex items-center justify-between px-6 py-6 sm:px-10">
       <VaultBrand />
-      <span class="hidden text-xs font-medium uppercase tracking-[0.16em] text-muted sm:block">Private knowledge vault</span>
+      <div class="flex items-center gap-3">
+        <span class="hidden text-xs font-medium uppercase tracking-[0.16em] text-muted sm:block">{{ $ts('auth.privateVault') }}</span>
+        <LanguageSelector />
+      </div>
     </header>
     <main class="relative z-10">
       <slot />

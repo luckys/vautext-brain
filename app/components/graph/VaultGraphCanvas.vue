@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { NoteGraphEdge, NoteGraphNode } from '~/utils/note-graph'
 
+const { $ts } = useI18n()
+
 const props = defineProps<{
   nodes: readonly NoteGraphNode[]
   edges: readonly NoteGraphEdge[]
@@ -60,7 +62,7 @@ function openNode(nodeId: string) {
       class="absolute inset-0 size-full"
       viewBox="0 0 1200 760"
       role="img"
-      aria-label="Knowledge graph"
+      :aria-label="$ts('graph.canvas')"
     >
       <defs>
         <pattern
@@ -121,7 +123,7 @@ function openNode(nodeId: string) {
           :key="node.id"
           role="link"
           tabindex="0"
-          :aria-label="`Open ${node.title}`"
+          :aria-label="$ts('graph.openNode', { title: node.title })"
           class="cursor-pointer outline-none"
           :class="nodeMuted(node) ? 'opacity-20' : 'opacity-100'"
           @mouseenter="hoveredId = node.id"

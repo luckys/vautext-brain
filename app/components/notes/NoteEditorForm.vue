@@ -7,7 +7,7 @@ import NotePreview from './NotePreview.vue'
 import NoteRichTextEditor from './NoteRichTextEditor.vue'
 import WorkspaceModeToggle from './WorkspaceModeToggle.vue'
 import { canonicalFilename, canonicalNotePath } from '~/utils/note-filename'
-import { noteTemplates, type NoteTemplate } from '~/utils/note-templates'
+import { createNoteTemplates, type NoteTemplate } from '~/utils/note-templates'
 
 const props = defineProps<{
   initial: NoteInput
@@ -19,6 +19,8 @@ const props = defineProps<{
   autosave?: boolean
   initialTemplateId?: string
 }>()
+const { $ts, $td } = useI18n()
+const noteTemplates = computed(() => createNoteTemplates(key => $ts(key)))
 const emit = defineEmits<{ save: [value: NoteInput], delete: [], dirtyChange: [dirty: boolean] }>()
 
 const form = reactive<NoteInput>({ ...props.initial, tags: [...props.initial.tags] })
@@ -97,7 +99,7 @@ function markPathTouched() {
 
 function applyTemplate(template: NoteTemplate) {
   const replacingContent = form.content.trim().length > 0 || tagsText.value.trim().length > 0
-  if (replacingContent && appliedTemplateId.value !== template.id && import.meta.client && !window.confirm('Replace the current content and tags with this template?')) return
+  if (replacingContent && appliedTemplateId.value !== template.id && import.meta.client && !window.confirm($ts('note.replaceTemplate'))) return
   form.content = template.content
   tagsText.value = template.tags.join(', ')
   appliedTemplateId.value = template.id
@@ -126,7 +128,7 @@ function onShortcut(event: KeyboardEvent) {
           class="mt-0.5 text-[11px] text-dimmed"
           aria-live="polite"
         >
-          {{ saving ? 'Saving…' : dirty ? autosave ? 'Unsaved changes · Autosave pending' : 'Unsaved changes' : savedAt ? `Saved ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Up to date' }}
+          {{ saving ? $ts('note.saving') : dirty ? autosave ? $ts('note.autosavePending') : $ts('note.unsaved') : savedAt ? $ts('note.saved', { time: $td(savedAt, { hour: '2-digit', minute: '2-digit' }) }) : $ts('note.upToDate') }}
         </p>
       </div>
       <WorkspaceModeToggle
@@ -140,7 +142,7 @@ function onShortcut(event: KeyboardEvent) {
           icon="i-lucide-trash-2"
           color="error"
           variant="ghost"
-          aria-label="Delete note"
+          :aria-label="$ts('note.delete')"
           @click="emit('delete')"
         />
         <UButton
@@ -149,7 +151,7 @@ function onShortcut(event: KeyboardEvent) {
           icon="i-lucide-save"
           :loading="saving"
           :disabled="!canSave"
-          label="Save"
+          :label="$ts('common.save')"
         />
       </div>
     </header>
@@ -159,9 +161,9 @@ function onShortcut(event: KeyboardEvent) {
         <div
           v-if="mode === 'create'"
           class="mb-7 flex flex-wrap items-center gap-2"
-          aria-label="Note templates"
+          :aria-label="$ts('note.templates')"
         >
-          <span class="mr-1 text-xs font-medium text-muted">Start with</span>
+          <span class="mr-1 text-xs font-medium text-muted">{{ $ts('note.startWith') }}</span>
           <UButton
             v-for="template in noteTemplates"
             :key="template.id"
@@ -177,40 +179,40 @@ function onShortcut(event: KeyboardEvent) {
         <label
           class="sr-only"
           for="note-title"
-        >Note title</label>
+        >{{ $ts('note.title') }}</label>
         <input
           id="note-title"
           v-model="form.title"
           required
           maxlength="180"
           class="w-full bg-transparent text-3xl font-semibold tracking-[-0.035em] text-highlighted outline-none placeholder:text-dimmed sm:text-5xl"
-          placeholder="Untitled thought"
+          :placeholder="$ts('note.titlePlaceholder')"
           :autofocus="mode === 'create'"
         >
         <div class="mt-7 grid gap-4 border-y border-default py-4 sm:grid-cols-2">
           <UFormField
-            label="Path"
+            :label="$ts('note.path')"
             required
-            hint=".md is added automatically"
+            :hint="$ts('note.pathHint')"
           >
             <UInput
               v-model="form.path"
               required
               class="w-full"
               icon="i-lucide-folder"
-              placeholder="ideas/new-note"
+              :placeholder="$ts('note.pathPlaceholder')"
               @input="markPathTouched"
             />
           </UFormField>
           <UFormField
-            label="Tags"
-            hint="Comma separated"
+            :label="$ts('note.tags')"
+            :hint="$ts('note.tagsHint')"
           >
             <UInput
               v-model="tagsText"
               class="w-full"
               icon="i-lucide-tags"
-              placeholder="research, reading"
+              :placeholder="$ts('note.tagsPlaceholder')"
             />
           </UFormField>
         </div>
@@ -247,8 +249,8 @@ function onShortcut(event: KeyboardEvent) {
           :class="workspaceMode === 'split' ? 'xl:pr-8' : ''"
         >
           <div class="mb-3 flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Rich text</span>
-            <span class="text-xs text-dimmed">{{ autosave ? 'Autosave on · ⌘/Ctrl + S' : '⌘/Ctrl + S to save' }}</span>
+            <span class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">{{ $ts('note.richText') }}</span>
+            <span class="text-xs text-dimmed">{{ $ts(autosave ? 'note.autosaveShortcut' : 'note.saveShortcut') }}</span>
           </div>
           <NoteRichTextEditor
             v-model="form.content"
@@ -263,7 +265,7 @@ function onShortcut(event: KeyboardEvent) {
             v-if="workspaceMode === 'split'"
             class="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted"
           >
-            Preview
+            {{ $ts('note.preview') }}
           </p>
           <NotePreview
             :markdown="form.content"

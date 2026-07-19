@@ -1,3 +1,7 @@
+<script setup lang="ts">
+const { $ts } = useI18n()
+</script>
+
 <template>
   <NuxtLink
     to="/"
@@ -11,7 +15,7 @@
     </span>
     <span>
       <span class="block text-sm font-semibold tracking-tight text-highlighted">Vautext Brain</span>
-      <span class="block text-xs text-muted">Personal knowledge</span>
+      <span class="block text-xs text-muted">{{ $ts('brand.subtitle') }}</span>
     </span>
   </NuxtLink>
 </template>

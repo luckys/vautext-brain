@@ -9,6 +9,7 @@ const props = defineProps<{
   error?: string
 }>()
 const emit = defineEmits<{ retry: [] }>()
+const { $ts, $tc } = useI18n()
 
 const query = shallowRef('')
 const showIsolated = shallowRef(true)
@@ -44,22 +45,22 @@ watch(matchingIds, (matches) => {
       <div>
         <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
           <span class="size-1.5 rounded-full bg-primary shadow-[0_0_12px_var(--ui-primary)]" />
-          Vault constellation
+          {{ $ts('graph.eyebrow') }}
         </div>
         <h1 class="text-3xl font-semibold tracking-[-0.035em] text-highlighted sm:text-5xl">
-          Knowledge graph
+          {{ $ts('graph.title') }}
         </h1>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Follow the structure emerging between your notes. Larger nodes carry more connections.
+          {{ $ts('graph.description') }}
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <span class="rounded-full border border-default bg-elevated px-3 py-1.5"><strong class="text-highlighted">{{ graph.nodes.length }}</strong> nodes</span>
-        <span class="rounded-full border border-default bg-elevated px-3 py-1.5"><strong class="text-highlighted">{{ graph.edges.length }}</strong> links</span>
+        <span class="rounded-full border border-default bg-elevated px-3 py-1.5">{{ $tc('graph.nodes', graph.nodes.length) }}</span>
+        <span class="rounded-full border border-default bg-elevated px-3 py-1.5">{{ $tc('graph.links', graph.edges.length) }}</span>
         <span
           v-if="graph.issues.length"
           class="rounded-full border border-warning/25 bg-warning/10 px-3 py-1.5 text-warning"
-        ><strong>{{ graph.issues.length }}</strong> unresolved</span>
+        >{{ $tc('graph.unresolved', graph.issues.length) }}</span>
       </div>
     </header>
 
@@ -69,15 +70,15 @@ watch(matchingIds, (matches) => {
       color="warning"
       variant="subtle"
       icon="i-lucide-triangle-alert"
-      title="This graph may be incomplete"
-      description="At least one note has more outgoing links than R2 metadata can index. Your Markdown remains intact."
+      :title="$ts('graph.incomplete')"
+      :description="$ts('graph.incompleteDescription')"
     />
 
     <UAlert
       v-if="error"
       color="error"
       variant="subtle"
-      title="Could not load the graph"
+      :title="$ts('graph.error')"
       :description="error"
     >
       <template #actions>
@@ -85,7 +86,7 @@ watch(matchingIds, (matches) => {
           size="xs"
           color="error"
           variant="soft"
-          label="Retry"
+          :label="$ts('common.retry')"
           @click="emit('retry')"
         />
       </template>
@@ -101,7 +102,7 @@ watch(matchingIds, (matches) => {
           class="mx-auto size-7 animate-spin text-primary"
         />
         <p class="mt-3 text-sm text-muted">
-          Mapping your vault…
+          {{ $ts('graph.loading') }}
         </p>
       </div>
     </div>
@@ -116,16 +117,16 @@ watch(matchingIds, (matches) => {
           class="mx-auto size-10 text-dimmed"
         />
         <h2 class="mt-4 text-lg font-semibold text-highlighted">
-          No ideas to connect yet
+          {{ $ts('graph.empty') }}
         </h2>
         <p class="mt-2 text-sm text-muted">
-          Create notes and link them with <code>[[wikilinks]]</code> to grow this graph.
+          {{ $ts('graph.emptyDescription') }}
         </p>
         <UButton
           to="/notes/new"
           class="mt-5"
           icon="i-lucide-file-plus-2"
-          label="Create a note"
+          :label="$ts('graph.create')"
         />
       </div>
     </div>
@@ -136,12 +137,12 @@ watch(matchingIds, (matches) => {
           v-model="query"
           class="min-w-56 flex-1"
           icon="i-lucide-search"
-          placeholder="Find a node…"
-          aria-label="Find a graph node"
+          :placeholder="$ts('graph.find')"
+          :aria-label="$ts('graph.findLabel')"
         />
         <USwitch
           v-model="showIsolated"
-          label="Show isolated"
+          :label="$ts('graph.isolated')"
         />
         <div class="ml-auto flex items-center gap-1 border-l border-default pl-3">
           <UButton
@@ -149,7 +150,7 @@ watch(matchingIds, (matches) => {
             color="neutral"
             variant="ghost"
             size="sm"
-            aria-label="Zoom out"
+            :aria-label="$ts('graph.zoomOut')"
             :disabled="zoom <= 0.7"
             @click="zoom = Math.max(0.7, zoom - 0.15)"
           />
@@ -159,7 +160,7 @@ watch(matchingIds, (matches) => {
             color="neutral"
             variant="ghost"
             size="sm"
-            aria-label="Zoom in"
+            :aria-label="$ts('graph.zoomIn')"
             :disabled="zoom >= 1.6"
             @click="zoom = Math.min(1.6, zoom + 0.15)"
           />
@@ -168,7 +169,7 @@ watch(matchingIds, (matches) => {
             color="neutral"
             variant="ghost"
             size="sm"
-            aria-label="Reset graph view"
+            :aria-label="$ts('graph.reset')"
             @click="zoom = 1; selectedId = undefined"
           />
         </div>
@@ -190,7 +191,7 @@ watch(matchingIds, (matches) => {
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-                  Selected node
+                  {{ $ts('graph.selected') }}
                 </p>
                 <h2 class="mt-2 truncate text-lg font-semibold text-highlighted">
                   {{ selectedNode.title }}
@@ -201,7 +202,7 @@ watch(matchingIds, (matches) => {
                 color="neutral"
                 variant="ghost"
                 size="sm"
-                :aria-label="`Open ${selectedNode.title}`"
+                :aria-label="$ts('graph.openNode', { title: selectedNode.title })"
                 @click="openNote(selectedNode.id)"
               />
             </div>
@@ -211,7 +212,7 @@ watch(matchingIds, (matches) => {
             <dl class="mt-6 grid grid-cols-2 gap-3">
               <div class="rounded-xl bg-muted/50 p-3">
                 <dt class="text-[10px] uppercase tracking-wider text-muted">
-                  Incoming
+                  {{ $ts('graph.incoming') }}
                 </dt>
                 <dd class="mt-1 text-xl font-semibold text-highlighted">
                   {{ selectedNode.incoming }}
@@ -219,7 +220,7 @@ watch(matchingIds, (matches) => {
               </div>
               <div class="rounded-xl bg-muted/50 p-3">
                 <dt class="text-[10px] uppercase tracking-wider text-muted">
-                  Outgoing
+                  {{ $ts('graph.outgoing') }}
                 </dt>
                 <dd class="mt-1 text-xl font-semibold text-highlighted">
                   {{ selectedNode.outgoing }}
@@ -249,10 +250,10 @@ watch(matchingIds, (matches) => {
               class="size-6 text-dimmed"
             />
             <p class="mt-3 text-sm font-medium text-toned">
-              Select a node
+              {{ $ts('graph.select') }}
             </p>
             <p class="mt-1 text-xs leading-5 text-muted">
-              Inspect its links, then double-click or press Enter to open the note.
+              {{ $ts('graph.selectDescription') }}
             </p>
           </div>
         </aside>

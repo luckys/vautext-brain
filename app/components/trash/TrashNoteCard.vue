@@ -3,8 +3,9 @@ import type { TrashedNoteSummary } from '#shared/contracts/notes'
 
 const props = defineProps<{ item: TrashedNoteSummary, action?: 'restore' | 'purge' }>()
 defineEmits<{ restore: [], purge: [] }>()
+const { $ts, $td } = useI18n()
 
-const deletedLabel = computed(() => new Date(props.item.deletedAt).toLocaleString([], {
+const deletedLabel = computed(() => $td(new Date(props.item.deletedAt), {
   dateStyle: 'medium',
   timeStyle: 'short'
 }))
@@ -26,7 +27,7 @@ const deletedLabel = computed(() => new Date(props.item.deletedAt).toLocaleStrin
         {{ item.path }}
       </p>
       <p class="mt-1 text-xs text-dimmed">
-        Deleted {{ deletedLabel }}
+        {{ $ts('trash.deletedAt', { date: deletedLabel }) }}
       </p>
     </div>
     <div class="flex shrink-0 items-center gap-2">
@@ -34,7 +35,7 @@ const deletedLabel = computed(() => new Date(props.item.deletedAt).toLocaleStrin
         icon="i-lucide-rotate-ccw"
         color="neutral"
         variant="outline"
-        label="Restore"
+        :label="$ts('trash.restore')"
         :loading="action === 'restore'"
         :disabled="Boolean(action)"
         @click="$emit('restore')"
@@ -43,7 +44,7 @@ const deletedLabel = computed(() => new Date(props.item.deletedAt).toLocaleStrin
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"
-        aria-label="Delete permanently"
+        :aria-label="$ts('trash.delete')"
         :disabled="Boolean(action)"
         @click="$emit('purge')"
       />

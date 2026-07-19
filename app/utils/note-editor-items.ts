@@ -1,55 +1,47 @@
 import type { EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui'
+import type { Translator } from './localization'
 
-export const noteToolbarItems = [
+const tool = (kind: string, icon: string, label: string, extra = {}) => ({
+  'kind': kind, 'icon': icon, 'aria-label': label, 'tooltip': { text: label }, ...extra
+})
+
+export const createNoteToolbarItems = (t: Translator) => [
+  [tool('undo', 'i-lucide-undo-2', t('editor.undo')), tool('redo', 'i-lucide-redo-2', t('editor.redo'))],
+  [{
+    label: t('editor.text'), icon: 'i-lucide-type', items: [
+      { kind: 'paragraph', label: t('editor.paragraph'), icon: 'i-lucide-pilcrow' },
+      { kind: 'heading', level: 1, label: t('editor.heading1'), icon: 'i-lucide-heading-1' },
+      { kind: 'heading', level: 2, label: t('editor.heading2'), icon: 'i-lucide-heading-2' },
+      { kind: 'heading', level: 3, label: t('editor.heading3'), icon: 'i-lucide-heading-3' }
+    ]
+  }],
   [
-    { 'kind': 'undo', 'icon': 'i-lucide-undo-2', 'aria-label': 'Undo', 'tooltip': { text: 'Undo' } },
-    { 'kind': 'redo', 'icon': 'i-lucide-redo-2', 'aria-label': 'Redo', 'tooltip': { text: 'Redo' } }
+    tool('mark', 'i-lucide-bold', t('editor.bold'), { mark: 'bold' }),
+    tool('mark', 'i-lucide-italic', t('editor.italic'), { mark: 'italic' }),
+    tool('mark', 'i-lucide-strikethrough', t('editor.strike'), { mark: 'strike' }),
+    tool('mark', 'i-lucide-code', t('editor.inlineCode'), { mark: 'code' }),
+    tool('link', 'i-lucide-link', t('editor.link'))
   ],
   [
-    {
-      label: 'Text',
-      icon: 'i-lucide-type',
-      items: [
-        { kind: 'paragraph', label: 'Paragraph', icon: 'i-lucide-pilcrow' },
-        { kind: 'heading', level: 1, label: 'Heading 1', icon: 'i-lucide-heading-1' },
-        { kind: 'heading', level: 2, label: 'Heading 2', icon: 'i-lucide-heading-2' },
-        { kind: 'heading', level: 3, label: 'Heading 3', icon: 'i-lucide-heading-3' }
-      ]
-    }
-  ],
-  [
-    { 'kind': 'mark', 'mark': 'bold', 'icon': 'i-lucide-bold', 'aria-label': 'Bold', 'tooltip': { text: 'Bold' } },
-    { 'kind': 'mark', 'mark': 'italic', 'icon': 'i-lucide-italic', 'aria-label': 'Italic', 'tooltip': { text: 'Italic' } },
-    { 'kind': 'mark', 'mark': 'strike', 'icon': 'i-lucide-strikethrough', 'aria-label': 'Strikethrough', 'tooltip': { text: 'Strikethrough' } },
-    { 'kind': 'mark', 'mark': 'code', 'icon': 'i-lucide-code', 'aria-label': 'Inline code', 'tooltip': { text: 'Inline code' } },
-    { 'kind': 'link', 'icon': 'i-lucide-link', 'aria-label': 'Link', 'tooltip': { text: 'Link' } }
-  ],
-  [
-    { 'kind': 'bulletList', 'icon': 'i-lucide-list', 'aria-label': 'Bullet list', 'tooltip': { text: 'Bullet list' } },
-    { 'kind': 'orderedList', 'icon': 'i-lucide-list-ordered', 'aria-label': 'Numbered list', 'tooltip': { text: 'Numbered list' } },
-    { 'kind': 'blockquote', 'icon': 'i-lucide-quote', 'aria-label': 'Blockquote', 'tooltip': { text: 'Blockquote' } },
-    { 'kind': 'codeBlock', 'icon': 'i-lucide-square-code', 'aria-label': 'Code block', 'tooltip': { text: 'Code block' } },
-    { 'kind': 'horizontalRule', 'icon': 'i-lucide-minus', 'aria-label': 'Divider', 'tooltip': { text: 'Divider' } }
+    tool('bulletList', 'i-lucide-list', t('editor.bulletList')),
+    tool('orderedList', 'i-lucide-list-ordered', t('editor.numberedList')),
+    tool('blockquote', 'i-lucide-quote', t('editor.blockquote')),
+    tool('codeBlock', 'i-lucide-square-code', t('editor.codeBlock')),
+    tool('horizontalRule', 'i-lucide-minus', t('editor.divider'))
   ]
-] satisfies EditorToolbarItem[][]
+] as EditorToolbarItem[][]
 
-export const noteBubbleToolbarItems = [
-  { 'kind': 'mark', 'mark': 'bold', 'icon': 'i-lucide-bold', 'aria-label': 'Bold' },
-  { 'kind': 'mark', 'mark': 'italic', 'icon': 'i-lucide-italic', 'aria-label': 'Italic' },
-  { 'kind': 'mark', 'mark': 'strike', 'icon': 'i-lucide-strikethrough', 'aria-label': 'Strikethrough' },
-  { 'kind': 'mark', 'mark': 'code', 'icon': 'i-lucide-code', 'aria-label': 'Inline code' },
-  { 'kind': 'link', 'icon': 'i-lucide-link', 'aria-label': 'Link' }
-] satisfies EditorToolbarItem[]
+export const createNoteBubbleToolbarItems = (t: Translator) => createNoteToolbarItems(t)[2]!
 
-export const noteSuggestionItems = [
-  { kind: 'paragraph', label: 'Paragraph', description: 'Plain text block', icon: 'i-lucide-pilcrow' },
-  { kind: 'heading', level: 1, label: 'Heading 1', description: 'Large section heading', icon: 'i-lucide-heading-1' },
-  { kind: 'heading', level: 2, label: 'Heading 2', description: 'Medium section heading', icon: 'i-lucide-heading-2' },
-  { kind: 'heading', level: 3, label: 'Heading 3', description: 'Small section heading', icon: 'i-lucide-heading-3' },
+export const createNoteSuggestionItems = (t: Translator) => [
+  { kind: 'paragraph', label: t('editor.paragraph'), description: t('editor.plainBlock'), icon: 'i-lucide-pilcrow' },
+  { kind: 'heading', level: 1, label: t('editor.heading1'), description: t('editor.largeHeading'), icon: 'i-lucide-heading-1' },
+  { kind: 'heading', level: 2, label: t('editor.heading2'), description: t('editor.mediumHeading'), icon: 'i-lucide-heading-2' },
+  { kind: 'heading', level: 3, label: t('editor.heading3'), description: t('editor.smallHeading'), icon: 'i-lucide-heading-3' },
   { type: 'separator' },
-  { kind: 'bulletList', label: 'Bullet list', description: 'Create an unordered list', icon: 'i-lucide-list' },
-  { kind: 'orderedList', label: 'Numbered list', description: 'Create an ordered list', icon: 'i-lucide-list-ordered' },
-  { kind: 'blockquote', label: 'Blockquote', description: 'Quote a passage', icon: 'i-lucide-quote' },
-  { kind: 'codeBlock', label: 'Code block', description: 'Write a block of code', icon: 'i-lucide-square-code' },
-  { kind: 'horizontalRule', label: 'Divider', description: 'Separate sections', icon: 'i-lucide-minus' }
-] satisfies EditorSuggestionMenuItem[]
+  { kind: 'bulletList', label: t('editor.bulletList'), description: t('editor.unorderedDescription'), icon: 'i-lucide-list' },
+  { kind: 'orderedList', label: t('editor.numberedList'), description: t('editor.orderedDescription'), icon: 'i-lucide-list-ordered' },
+  { kind: 'blockquote', label: t('editor.blockquote'), description: t('editor.quoteDescription'), icon: 'i-lucide-quote' },
+  { kind: 'codeBlock', label: t('editor.codeBlock'), description: t('editor.codeDescription'), icon: 'i-lucide-square-code' },
+  { kind: 'horizontalRule', label: t('editor.divider'), description: t('editor.dividerDescription'), icon: 'i-lucide-minus' }
+] as EditorSuggestionMenuItem[]

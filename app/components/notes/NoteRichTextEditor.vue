@@ -2,9 +2,14 @@
 import NoteAttachmentButton from './NoteAttachmentButton.vue'
 import { availableAttachmentPath } from '~/utils/attachment-path'
 import { joinMarkdownFrontmatter, splitMarkdownFrontmatter } from '~/utils/markdown-frontmatter'
-import { noteBubbleToolbarItems, noteSuggestionItems, noteToolbarItems } from '~/utils/note-editor-items'
+import { createNoteBubbleToolbarItems, createNoteSuggestionItems, createNoteToolbarItems } from '~/utils/note-editor-items'
 
 const markdown = defineModel<string>({ required: true })
+const { $ts } = useI18n()
+const translate = (key: string) => $ts(key)
+const noteToolbarItems = computed(() => createNoteToolbarItems(translate))
+const noteBubbleToolbarItems = computed(() => createNoteBubbleToolbarItems(translate))
+const noteSuggestionItems = computed(() => createNoteSuggestionItems(translate))
 
 interface EditorCommandChain {
   focus: () => EditorCommandChain
@@ -39,9 +44,9 @@ const editorProps = {
 function uploadErrorMessage(error: unknown) {
   if (error && typeof error === 'object') {
     const candidate = error as { data?: { message?: string }, message?: string }
-    return candidate.data?.message || candidate.message || 'The attachment could not be uploaded.'
+    return candidate.data?.message || candidate.message || $ts('attachments.uploadFailed')
   }
-  return 'The attachment could not be uploaded.'
+  return $ts('attachments.uploadFailed')
 }
 
 async function attachFiles(editor: VaultEditor, files: readonly File[], position = editor.state.selection.from) {
@@ -60,7 +65,7 @@ async function attachFiles(editor: VaultEditor, files: readonly File[], position
     }
     insertEmbeds(editor, uploadedPaths, position)
     toast.add({
-      title: uploadedPaths.length === 1 ? 'Attachment added' : `${uploadedPaths.length} attachments added`,
+      title: uploadedPaths.length === 1 ? $ts('attachments.added') : $ts('attachments.addedMany', { count: uploadedPaths.length }),
       description: uploadedPaths.join(', '),
       icon: 'i-lucide-paperclip',
       color: 'success'
@@ -68,7 +73,7 @@ async function attachFiles(editor: VaultEditor, files: readonly File[], position
   } catch (error) {
     insertEmbeds(editor, uploadedPaths, position)
     toast.add({
-      title: uploadedPaths.length ? 'Some attachments could not be added' : 'Could not attach file',
+      title: uploadedPaths.length ? $ts('attachments.partial') : $ts('attachments.failed'),
       description: uploadErrorMessage(error),
       icon: 'i-lucide-circle-alert',
       color: 'error'
@@ -114,7 +119,7 @@ function onDrop(event: DragEvent, moved: boolean) {
       v-if="draggingFiles"
       class="pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-default/90 text-sm font-medium text-primary backdrop-blur-sm"
     >
-      Drop files to attach them
+      {{ $ts('attachments.drop') }}
     </div>
     <div
       v-if="markdownParts.frontmatter"
@@ -124,7 +129,7 @@ function onDrop(event: DragEvent, moved: boolean) {
         name="i-lucide-shield-check"
         class="size-4 text-primary"
       />
-      YAML frontmatter is preserved outside the rich-text editor.
+      {{ $ts('attachments.frontmatter') }}
     </div>
 
     <UEditor
@@ -136,7 +141,7 @@ function onDrop(event: DragEvent, moved: boolean) {
       :starter-kit="{ link: { openOnClick: false } }"
       :on-paste="onPaste"
       :on-drop="(event, _slice, moved) => onDrop(event, moved)"
-      placeholder="Write, or type '/' for commands…"
+      :placeholder="$ts('note.writePlaceholder')"
       class="min-h-[55vh] w-full"
       :ui="{
         root: 'relative',

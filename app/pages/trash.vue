@@ -3,6 +3,7 @@ import type { TrashedNoteSummary } from '#shared/contracts/notes'
 import TrashNoteCard from '~/components/trash/TrashNoteCard.vue'
 
 const toast = useToast()
+const { $ts } = useI18n()
 const { upsertNote } = useNotes()
 const { items, loading, error, clearError, fetchTrash, restoreNote, purgeNote } = useTrash()
 const action = shallowRef<{ trashId: string, kind: 'restore' | 'purge' }>()
@@ -19,7 +20,7 @@ async function restore(item: TrashedNoteSummary) {
   action.value = { trashId: item.trashId, kind: 'restore' }
   try {
     upsertNote(await restoreNote(item))
-    toast.add({ title: 'Note restored', description: item.path, icon: 'i-lucide-rotate-ccw', color: 'success' })
+    toast.add({ title: $ts('trash.restored'), description: item.path, icon: 'i-lucide-rotate-ccw', color: 'success' })
   } catch {
     // The shared trash error is rendered above the list.
   } finally {
@@ -34,7 +35,7 @@ async function purge() {
   try {
     await purgeNote(item)
     pendingPurge.value = undefined
-    toast.add({ title: 'Note permanently deleted', description: item.path, icon: 'i-lucide-trash-2' })
+    toast.add({ title: $ts('trash.deleted'), description: item.path, icon: 'i-lucide-trash-2' })
   } catch {
     // The modal remains open and the shared error explains the failure.
   } finally {
@@ -55,10 +56,10 @@ async function purge() {
         </div>
         <div>
           <h1 class="text-3xl font-semibold tracking-tight text-highlighted">
-            Trash
+            {{ $ts('trash.title') }}
           </h1>
           <p class="mt-1 text-sm text-muted">
-            Restore notes or remove them permanently.
+            {{ $ts('trash.description') }}
           </p>
         </div>
       </div>
@@ -69,7 +70,7 @@ async function purge() {
       class="mt-6"
       :color="error.conflict ? 'warning' : 'error'"
       variant="subtle"
-      :title="error.conflict ? 'The note changed' : 'Trash action failed'"
+      :title="error.conflict ? $ts('trash.changed') : $ts('trash.actionFailed')"
       :description="error.message"
       icon="i-lucide-circle-alert"
     />
@@ -77,7 +78,7 @@ async function purge() {
     <div
       v-if="loading"
       class="mt-8 space-y-3"
-      aria-label="Loading trash"
+      :aria-label="$ts('trash.loading')"
     >
       <USkeleton
         v-for="index in 3"
@@ -107,17 +108,17 @@ async function purge() {
         class="mx-auto size-8 text-dimmed"
       />
       <h2 class="mt-4 font-medium text-highlighted">
-        Trash is empty
+        {{ $ts('trash.empty') }}
       </h2>
       <p class="mt-1 text-sm text-muted">
-        Deleted notes will remain recoverable here.
+        {{ $ts('trash.emptyDescription') }}
       </p>
     </div>
 
     <UModal
       :open="Boolean(pendingPurge)"
-      title="Delete permanently?"
-      description="This destroys the Markdown content and cannot be undone."
+      :title="$ts('trash.deleteTitle')"
+      :description="$ts('trash.deleteDescription')"
       @update:open="value => { if (!value && action?.kind !== 'purge') pendingPurge = undefined }"
     >
       <template #footer>
@@ -125,14 +126,14 @@ async function purge() {
           <UButton
             color="neutral"
             variant="ghost"
-            label="Cancel"
+            :label="$ts('common.cancel')"
             :disabled="action?.kind === 'purge'"
             @click="pendingPurge = undefined"
           />
           <UButton
             color="error"
             icon="i-lucide-trash-2"
-            label="Delete permanently"
+            :label="$ts('trash.delete')"
             :loading="action?.kind === 'purge'"
             @click="purge"
           />

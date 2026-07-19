@@ -3,17 +3,18 @@ import type { CommandPaletteGroup } from '@nuxt/ui'
 import type { NoteSummary } from '~/composables/useNotes'
 
 const props = defineProps<{ notes: readonly NoteSummary[], activeId?: string, loading?: boolean }>()
+const { $ts } = useI18n()
 const open = defineModel<boolean>('open', { default: false })
 const searchTerm = shallowRef('')
 
 const groups = computed<CommandPaletteGroup[]>(() => [
   {
     id: 'actions',
-    label: 'Actions',
+    label: $ts('switcher.actions'),
     items: [
       {
-        label: 'Create new note',
-        description: 'Start a blank Markdown note',
+        label: $ts('palette.create'),
+        description: $ts('palette.createDescription'),
         icon: 'i-lucide-file-plus-2',
         onSelect: () => openRoute('/notes/new')
       }
@@ -21,9 +22,9 @@ const groups = computed<CommandPaletteGroup[]>(() => [
   },
   {
     id: 'notes',
-    label: `Notes (${props.notes.length})`,
+    label: `${$ts('palette.notes')} (${props.notes.length})`,
     items: props.notes.map(note => ({
-      label: note.title || 'Untitled',
+      label: note.title || $ts('common.untitled'),
       description: note.path,
       keywords: note.tags.join(' '),
       icon: 'i-lucide-file-text',
@@ -63,7 +64,7 @@ watch(open, (value) => {
         v-model:search-term="searchTerm"
         :groups="groups"
         :loading="loading"
-        placeholder="Open a note…"
+        :placeholder="$ts('switcher.placeholder')"
         close
         class="h-[min(32rem,72dvh)]"
         :fuse="{
@@ -83,7 +84,7 @@ watch(open, (value) => {
               name="i-lucide-file-search"
               class="size-6 text-dimmed"
             />
-            <p>No matching notes.</p>
+            <p>{{ $ts('switcher.empty') }}</p>
           </div>
         </template>
         <template #footer>
@@ -91,11 +92,11 @@ watch(open, (value) => {
             <span class="flex items-center gap-1.5">
               <UKbd value="arrowup" />
               <UKbd value="arrowdown" />
-              Navigate
+              {{ $ts('common.navigate') }}
             </span>
             <span class="flex items-center gap-1.5">
-              <UKbd value="enter" /> Open
-              <UKbd value="escape" /> Close
+              <UKbd value="enter" /> {{ $ts('common.open') }}
+              <UKbd value="escape" /> {{ $ts('common.close') }}
             </span>
           </div>
         </template>

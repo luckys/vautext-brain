@@ -5,6 +5,7 @@ import VaultCommandPalette from '~/components/vault/VaultCommandPalette.vue'
 import VaultQuickSwitcher from '~/components/vault/VaultQuickSwitcher.vue'
 
 const route = useRoute()
+const { $ts } = useI18n()
 const { notes, isLoading, listError, fetchNotes } = useNotes()
 const mobileOpen = shallowRef(false)
 const commandPaletteOpen = shallowRef(false)
@@ -59,7 +60,7 @@ watch(quickSwitcherOpen, (value) => {
           icon="i-lucide-panel-left"
           color="neutral"
           variant="solid"
-          aria-label="Open note navigation"
+          :aria-label="$ts('layout.openNavigation')"
           @click="mobileOpen = true"
         />
         <slot />
@@ -69,7 +70,7 @@ watch(quickSwitcherOpen, (value) => {
     <USlideover
       v-model:open="mobileOpen"
       side="left"
-      title="Vautext Brain navigation"
+      :title="$ts('layout.navigation')"
       class="lg:hidden"
       :ui="{ body: 'p-0 sm:p-0', content: 'w-[min(88vw,22rem)] max-w-none' }"
     >

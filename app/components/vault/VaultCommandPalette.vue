@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { CommandPaletteGroup } from '@nuxt/ui'
-import { noteTemplates } from '~/utils/note-templates'
+import { createNoteTemplates } from '~/utils/note-templates'
 
 const open = defineModel<boolean>('open', { default: false })
+const { $ts } = useI18n()
+const noteTemplates = computed(() => createNoteTemplates(key => $ts(key)))
 const emit = defineEmits<{ quickSwitch: [] }>()
 const colorMode = useColorMode()
 const toast = useToast()
@@ -13,24 +15,24 @@ const searchTerm = shallowRef('')
 const groups = computed<CommandPaletteGroup[]>(() => [
   {
     id: 'notes',
-    label: 'Notes',
+    label: $ts('palette.notes'),
     items: [
       {
-        label: 'Open a note',
-        description: 'Search titles, paths, and tags',
+        label: $ts('palette.openNote'),
+        description: $ts('palette.searchNotes'),
         icon: 'i-lucide-search',
         kbds: ['meta', 'O'],
         onSelect: openQuickSwitcher
       },
       {
-        label: 'Create new note',
-        description: 'Start a blank Markdown note',
+        label: $ts('palette.create'),
+        description: $ts('palette.createDescription'),
         icon: 'i-lucide-file-plus-2',
         onSelect: () => openRoute('/notes/new')
       },
       {
-        label: 'Open today\'s daily note',
-        description: 'Create or continue the journal entry for today',
+        label: $ts('palette.daily'),
+        description: $ts('palette.dailyDescription'),
         icon: 'i-lucide-calendar-days',
         loading: dailyNoteOpening.value,
         onSelect: openToday
@@ -39,8 +41,8 @@ const groups = computed<CommandPaletteGroup[]>(() => [
   },
   {
     id: 'templates',
-    label: 'Templates',
-    items: noteTemplates.map(template => ({
+    label: $ts('palette.templates'),
+    items: noteTemplates.value.map(template => ({
       label: template.label,
       description: template.description,
       icon: template.icon,
@@ -49,29 +51,29 @@ const groups = computed<CommandPaletteGroup[]>(() => [
   },
   {
     id: 'navigation',
-    label: 'Navigation',
+    label: $ts('palette.navigation'),
     items: [
       {
-        label: 'Go to home',
-        description: 'Open the vault overview',
+        label: $ts('palette.home'),
+        description: $ts('palette.homeDescription'),
         icon: 'i-lucide-house',
         onSelect: () => openRoute('/')
       },
       {
-        label: 'Browse tags',
-        description: 'Explore themes across the vault',
+        label: $ts('palette.tags'),
+        description: $ts('palette.tagsDescription'),
         icon: 'i-lucide-tags',
         onSelect: () => openRoute('/tags')
       },
       {
-        label: 'Open graph view',
-        description: 'Explore connections across the vault',
+        label: $ts('palette.graph'),
+        description: $ts('palette.graphDescription'),
         icon: 'i-lucide-orbit',
         onSelect: () => openRoute('/graph')
       },
       {
-        label: 'Open Trash',
-        description: 'Restore or permanently delete notes',
+        label: $ts('palette.trash'),
+        description: $ts('palette.trashDescription'),
         icon: 'i-lucide-trash-2',
         onSelect: () => openRoute('/trash')
       }
@@ -79,11 +81,11 @@ const groups = computed<CommandPaletteGroup[]>(() => [
   },
   {
     id: 'appearance',
-    label: 'Appearance',
+    label: $ts('palette.appearance'),
     items: [
       {
-        label: `Use ${colorMode.value === 'dark' ? 'light' : 'dark'} mode`,
-        description: 'Switch the vault color scheme',
+        label: $ts(colorMode.value === 'dark' ? 'sidebar.useLight' : 'sidebar.useDark'),
+        description: $ts('palette.scheme'),
         icon: colorMode.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon',
         onSelect: toggleColorMode
       }
@@ -91,10 +93,10 @@ const groups = computed<CommandPaletteGroup[]>(() => [
   },
   {
     id: 'account',
-    label: 'Account',
+    label: $ts('palette.account'),
     items: [{
-      label: 'Sign out',
-      description: 'End this GitHub-authenticated session',
+      label: $ts('palette.signOut'),
+      description: $ts('palette.signOutDescription'),
       icon: 'i-lucide-log-out',
       onSelect: signOut
     }]
@@ -122,8 +124,8 @@ async function openToday() {
     await openDailyNote()
   } catch (error) {
     toast.add({
-      title: 'Could not open daily note',
-      description: (error as { message?: string }).message || 'Please try again.',
+      title: $ts('home.dailyError'),
+      description: (error as { message?: string }).message || $ts('common.tryAgain'),
       color: 'error',
       icon: 'i-lucide-circle-alert'
     })
@@ -141,8 +143,8 @@ async function signOut() {
     await auth.logout()
   } catch {
     toast.add({
-      title: 'Could not sign out',
-      description: auth.error.value?.message || 'Please try again.',
+      title: $ts('palette.signOutError'),
+      description: auth.error.value?.message || $ts('common.tryAgain'),
       color: 'error',
       icon: 'i-lucide-circle-alert'
     })
@@ -172,7 +174,7 @@ watch(open, (value) => {
       <UCommandPalette
         v-model:search-term="searchTerm"
         :groups="groups"
-        placeholder="Type a command…"
+        :placeholder="$ts('palette.placeholder')"
         close
         class="h-[min(28rem,68dvh)]"
         :fuse="{
@@ -192,7 +194,7 @@ watch(open, (value) => {
               name="i-lucide-command"
               class="size-6 text-dimmed"
             />
-            <p>No matching commands.</p>
+            <p>{{ $ts('palette.empty') }}</p>
           </div>
         </template>
         <template #footer>
@@ -200,11 +202,11 @@ watch(open, (value) => {
             <span class="flex items-center gap-1.5">
               <UKbd value="arrowup" />
               <UKbd value="arrowdown" />
-              Navigate
+              {{ $ts('common.navigate') }}
             </span>
             <span class="flex items-center gap-1.5">
-              <UKbd value="enter" /> Run
-              <UKbd value="escape" /> Close
+              <UKbd value="enter" /> {{ $ts('palette.run') }}
+              <UKbd value="escape" /> {{ $ts('common.close') }}
             </span>
           </div>
         </template>

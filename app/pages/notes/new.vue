@@ -4,12 +4,13 @@ import NoteEditorForm from '~/components/notes/NoteEditorForm.vue'
 import { getNoteTemplate } from '~/utils/note-templates'
 
 const route = useRoute('/notes/new')
+const { $ts } = useI18n()
 const { createNote, error, clearError } = useNotes()
 const { assets, fetchAssets } = useAssets()
 const saving = shallowRef(false)
 const dirty = shallowRef(false)
 const folder = safeFolderContext(route.query.folder)
-const initialTemplate = getNoteTemplate(route.query.template)
+const initialTemplate = getNoteTemplate(route.query.template, key => $ts(key))
 const initial: NoteInput = {
   title: '',
   path: folder ? `${folder}/` : '',
@@ -20,7 +21,7 @@ const initial: NoteInput = {
 clearError()
 onMounted(() => void fetchAssets())
 
-useUnsavedChanges(dirty)
+useUnsavedChanges(dirty, $ts('note.leaveUnsaved'))
 
 async function create(input: NoteInput) {
   saving.value = true
@@ -46,7 +47,7 @@ onBeforeUnmount(clearError)
       class="m-4 ml-16 lg:ml-4"
       color="error"
       variant="subtle"
-      title="Could not create note"
+      :title="$ts('note.createError')"
       :description="error.message"
       icon="i-lucide-circle-alert"
     />

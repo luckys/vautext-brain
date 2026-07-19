@@ -1,8 +1,8 @@
 import type { Ref } from 'vue'
 
-export function useUnsavedChanges(dirty: Readonly<Ref<boolean>>) {
+export function useUnsavedChanges(dirty: Readonly<Ref<boolean>>, message: string) {
   function confirmNavigation() {
-    return !dirty.value || !import.meta.client || window.confirm('Leave without saving your changes?')
+    return !dirty.value || !import.meta.client || window.confirm(message)
   }
 
   function onBeforeUnload(event: BeforeUnloadEvent) {

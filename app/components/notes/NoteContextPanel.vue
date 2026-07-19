@@ -4,6 +4,7 @@ import { resolveWikilink } from '#shared/utils/wikilinks'
 
 const props = defineProps<{ note: Note, notes: readonly NoteSummary[] }>()
 const emit = defineEmits<{ navigate: [] }>()
+const { $ts } = useI18n()
 
 const outgoing = computed(() => [...new Set(props.note.links)].map((target) => {
   const resolution = resolveWikilink(target, [...props.notes], props.note.path)
@@ -20,15 +21,15 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
 <template>
   <aside
     class="flex h-full flex-col overflow-y-auto bg-elevated/35 p-4"
-    aria-label="Note context"
+    :aria-label="$ts('context.label')"
   >
     <UAlert
       v-if="partialIndex"
       class="mb-4"
       color="warning"
       variant="subtle"
-      title="Partial link index"
-      description="Some very large notes have more links than R2 metadata can hold. Their Markdown is intact, but some backlinks may be missing."
+      :title="$ts('context.partial')"
+      :description="$ts('context.partialDescription')"
     />
     <section
       v-if="note.tags.length"
@@ -41,7 +42,7 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
         <UIcon
           name="i-lucide-tags"
           class="size-4"
-        /> Tags
+        /> {{ $ts('context.tags') }}
       </h2>
       <div class="mt-3 flex flex-wrap gap-1.5">
         <NuxtLink
@@ -64,7 +65,7 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
         <UIcon
           name="i-lucide-external-link"
           class="size-4"
-        /> Outgoing links
+        /> {{ $ts('context.outgoing') }}
       </h2>
       <ul
         v-if="outgoing.length"
@@ -95,7 +96,7 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
               class="size-4 shrink-0"
             />
             <span class="truncate">{{ link.target }}</span>
-            <span class="ml-auto text-[10px] uppercase">{{ link.resolution.status }}</span>
+            <span class="ml-auto text-[10px] uppercase">{{ $ts(`context.${link.resolution.status}`) }}</span>
           </div>
         </li>
       </ul>
@@ -103,7 +104,7 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
         v-else
         class="mt-3 text-sm text-dimmed"
       >
-        No outgoing links.
+        {{ $ts('context.noOutgoing') }}
       </p>
     </section>
 
@@ -117,7 +118,7 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
         <UIcon
           name="i-lucide-corner-up-left"
           class="size-4"
-        /> Backlinks
+        /> {{ $ts('context.backlinks') }}
         <UBadge
           color="neutral"
           variant="subtle"
@@ -148,7 +149,7 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
         v-else
         class="mt-3 text-sm text-dimmed"
       >
-        Nothing links here yet.
+        {{ $ts('context.noBacklinks') }}
       </p>
     </section>
   </aside>

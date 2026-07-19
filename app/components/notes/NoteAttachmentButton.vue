@@ -2,6 +2,7 @@
 const props = defineProps<{
   uploading: boolean
 }>()
+const { $ts } = useI18n()
 const emit = defineEmits<{
   select: [files: File[]]
 }>()
@@ -38,8 +39,8 @@ function onChange(event: Event) {
       icon="i-lucide-paperclip"
       :loading="props.uploading"
       :disabled="props.uploading"
-      aria-label="Attach files"
-      title="Attach files"
+      :aria-label="$ts('note.attach')"
+      :title="$ts('note.attach')"
       @click="chooseFiles"
     />
   </div>

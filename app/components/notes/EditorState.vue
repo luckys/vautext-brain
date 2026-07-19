@@ -1,6 +1,7 @@
 <script setup lang="ts">
 defineProps<{ title: string, description: string, icon: string, loading?: boolean }>()
 defineEmits<{ retry: [] }>()
+const { $ts } = useI18n()
 </script>
 
 <template>
@@ -26,7 +27,7 @@ defineEmits<{ retry: [] }>()
       <UButton
         v-if="!loading"
         class="mt-5"
-        label="Try again"
+        :label="$ts('note.tryAgain')"
         color="neutral"
         variant="outline"
         @click="$emit('retry')"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'auth' })
-useSeoMeta({ title: 'Sign in · Vautext Brain' })
+const { $ts } = useI18n()
+useSeoMeta({ title: () => $ts('auth.seoTitle') })
 
 const route = useRoute()
 const auth = useAuth()
@@ -8,10 +9,10 @@ const auth = useAuth()
 const recovery = computed(() => {
   const code = typeof route.query.error === 'string' ? route.query.error : ''
   return {
-    cancelled: { title: 'Sign-in cancelled', description: 'You can try signing in with GitHub again.' },
-    invalid_transaction: { title: 'Sign-in expired', description: 'Start a new GitHub sign-in from this page.' },
-    wrong_owner: { title: 'Account not authorized', description: 'Sign out of GitHub and use the configured owner account.' },
-    provider_error: { title: 'GitHub sign-in unavailable', description: 'Please wait a moment and try again.' }
+    cancelled: { title: $ts('auth.cancelledTitle'), description: $ts('auth.cancelledDescription') },
+    invalid_transaction: { title: $ts('auth.expiredTitle'), description: $ts('auth.expiredDescription') },
+    wrong_owner: { title: $ts('auth.unauthorizedTitle'), description: $ts('auth.unauthorizedDescription') },
+    provider_error: { title: $ts('auth.unavailableTitle'), description: $ts('auth.unavailableDescription') }
   }[code]
 })
 
@@ -24,13 +25,13 @@ function signIn() {
   <div class="mx-auto grid min-h-[calc(100dvh-5.5rem)] max-w-6xl items-center gap-14 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:px-10">
     <section class="hidden max-w-xl lg:block">
       <p class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-        Return to your thinking space
+        {{ $ts('auth.eyebrow') }}
       </p>
       <h1 class="mt-5 text-5xl font-semibold tracking-[-0.05em] text-highlighted">
-        Your notes stay private.<br><span class="text-muted">Your ideas stay connected.</span>
+        {{ $ts('auth.heroTitle') }}<br><span class="text-muted">{{ $ts('auth.heroAccent') }}</span>
       </h1>
       <p class="mt-6 max-w-lg text-base leading-7 text-toned">
-        A private Markdown workspace for one owner, secured by GitHub identity and a revocable Vautext session.
+        {{ $ts('auth.heroDescription') }}
       </p>
     </section>
 
@@ -44,10 +45,10 @@ function signIn() {
             />
           </div>
           <h2 class="text-2xl font-semibold tracking-tight text-highlighted">
-            Sign in
+            {{ $ts('auth.signIn') }}
           </h2>
           <p class="mt-2 text-sm leading-6 text-muted">
-            Open your private Vautext Brain workspace.
+            {{ $ts('auth.openWorkspace') }}
           </p>
         </div>
       </template>
@@ -66,20 +67,20 @@ function signIn() {
           color="neutral"
           variant="subtle"
           icon="i-lucide-shield-check"
-          title="Owner-only access"
-          description="Only the configured vault owner can continue. GitHub never grants access to other accounts."
+          :title="$ts('auth.ownerOnly')"
+          :description="$ts('auth.ownerDescription')"
         />
         <UButton
           block
           size="lg"
           icon="i-simple-icons-github"
-          label="Continue with GitHub"
+          :label="$ts('auth.continueGithub')"
           :loading="auth.loading.value"
           :disabled="!auth.config.value"
           @click="signIn"
         />
         <p class="text-center text-xs leading-5 text-muted">
-          You will return here after GitHub verifies your identity.
+          {{ $ts('auth.returnAfterGithub') }}
         </p>
       </div>
     </UCard>

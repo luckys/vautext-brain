@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { notes, isLoading } = useNotes()
+const { $ts, $tc } = useI18n()
 const toast = useToast()
 const { opening: dailyNoteOpening, openDailyNote } = useDailyNote()
 const recent = computed(() => notes.value.slice(0, 5))
@@ -9,8 +10,8 @@ async function openToday() {
     await openDailyNote()
   } catch (error) {
     toast.add({
-      title: 'Could not open daily note',
-      description: (error as { message?: string }).message || 'Please try again.',
+      title: $ts('home.dailyError'),
+      description: (error as { message?: string }).message || $ts('common.tryAgain'),
       color: 'error',
       icon: 'i-lucide-circle-alert'
     })
@@ -23,27 +24,27 @@ async function openToday() {
     <div class="max-w-2xl">
       <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
         <span class="size-1.5 rounded-full bg-primary" />
-        Your thinking space
+        {{ $ts('home.eyebrow') }}
       </div>
       <h1 class="text-4xl font-semibold tracking-[-0.04em] text-highlighted sm:text-6xl">
-        Ideas, connected.<br><span class="text-muted">Everything in reach.</span>
+        {{ $ts('home.title') }}<br><span class="text-muted">{{ $ts('home.accent') }}</span>
       </h1>
       <p class="mt-6 max-w-xl text-base leading-7 text-toned sm:text-lg">
-        Capture fragments, develop thoughts, and keep your personal knowledge in a calm markdown workspace.
+        {{ $ts('home.description') }}
       </p>
       <div class="mt-8 flex flex-wrap gap-3">
         <UButton
           to="/notes/new"
           size="lg"
           icon="i-lucide-pen-line"
-          label="Write a note"
+          :label="$ts('home.write')"
         />
         <UButton
           size="lg"
           color="neutral"
           variant="outline"
           icon="i-lucide-calendar-days"
-          label="Today's note"
+          :label="$ts('home.today')"
           :loading="dailyNoteOpening"
           @click="openToday"
         />
@@ -53,7 +54,7 @@ async function openToday() {
           color="neutral"
           variant="outline"
           icon="i-lucide-tags"
-          label="Browse tags"
+          :label="$ts('home.browseTags')"
         />
         <UButton
           to="/graph"
@@ -61,7 +62,7 @@ async function openToday() {
           color="neutral"
           variant="outline"
           icon="i-lucide-orbit"
-          label="Explore graph"
+          :label="$ts('home.graph')"
         />
         <UButton
           v-if="recent[0]"
@@ -70,7 +71,7 @@ async function openToday() {
           color="neutral"
           variant="outline"
           trailing-icon="i-lucide-arrow-right"
-          label="Continue writing"
+          :label="$ts('home.continue')"
         />
       </div>
     </div>
@@ -84,9 +85,9 @@ async function openToday() {
           id="recent-heading"
           class="text-sm font-semibold text-highlighted"
         >
-          Recently touched
+          {{ $ts('home.recent') }}
         </h2>
-        <span class="text-xs text-muted">{{ notes.length }} {{ notes.length === 1 ? 'note' : 'notes' }}</span>
+        <span class="text-xs text-muted">{{ $tc('home.noteCount', notes.length) }}</span>
       </div>
       <div
         v-if="isLoading"
@@ -120,7 +121,7 @@ async function openToday() {
         v-else
         class="mt-4 rounded-xl border border-dashed border-default p-8 text-center text-sm text-muted"
       >
-        No notes yet. Your first idea has a blank page waiting.
+        {{ $ts('home.empty') }}
       </div>
     </section>
   </div>

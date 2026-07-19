@@ -4,6 +4,7 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@nuxt/ui',
+    'nuxt-i18n-micro',
     '@nuxtjs/mdc'
   ],
   devtools: {
@@ -84,6 +85,22 @@ export default defineNuxtConfig({
         braceStyle: '1tbs'
       }
     }
+  },
+
+  i18n: {
+    locales: [
+      { code: 'en', iso: 'en-US', dir: 'ltr', displayName: 'English' },
+      { code: 'es', iso: 'es-ES', dir: 'ltr', displayName: 'Español' }
+    ],
+    defaultLocale: 'en',
+    strategy: 'no_prefix',
+    translationDir: 'i18n/locales',
+    disablePageLocales: true,
+    fallbackLocale: 'en',
+    meta: true,
+    autoDetectLanguage: true,
+    localeCookie: 'vautext_locale',
+    translationPayloads: { mode: 'source' }
   },
 
   icon: {

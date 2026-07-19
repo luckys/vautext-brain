@@ -2,6 +2,7 @@
 import type { TreeItem } from '@nuxt/ui'
 import type { NoteSummary } from '~/composables/useNotes'
 import type { NoteTreeNode } from '~/utils/note-tree'
+import LanguageSelector from './LanguageSelector.vue'
 import VaultBrand from './VaultBrand.vue'
 import { buildNoteTree } from '~/utils/note-tree'
 
@@ -27,6 +28,7 @@ type VaultTreeItem = VaultTreeFolderItem | VaultTreeNoteItem
 const props = defineProps<{ notes: readonly NoteSummary[], activeId?: string, loading: boolean, error?: string }>()
 const emit = defineEmits<{ close: [], retry: [], quickSwitch: [], commandPalette: [], importNotes: [] }>()
 const colorMode = useColorMode()
+const { $ts } = useI18n()
 const { query, results, loading: searchLoading, error: searchError, search } = useVaultSearch()
 const expandedPaths = useState<string[]>('vault-expanded-folders', () => [])
 const importReady = shallowRef(false)
@@ -113,7 +115,7 @@ onMounted(() => {
           color="neutral"
           variant="ghost"
           size="sm"
-          aria-label="Open command palette"
+          :aria-label="$ts('sidebar.commands')"
           @click="emit('commandPalette')"
         />
         <UButton
@@ -121,14 +123,14 @@ onMounted(() => {
           color="neutral"
           variant="ghost"
           size="sm"
-          aria-label="Open quick switcher"
+          :aria-label="$ts('sidebar.switcher')"
           @click="emit('quickSwitch')"
         />
         <UButton
           color="neutral"
           variant="ghost"
           size="sm"
-          :aria-label="`Use ${colorMode.value === 'dark' ? 'light' : 'dark'} mode`"
+          :aria-label="$ts(colorMode.value === 'dark' ? 'sidebar.useLight' : 'sidebar.useDark')"
           @click="toggleColorMode"
         >
           <UIcon
@@ -150,7 +152,7 @@ onMounted(() => {
         to="/notes/new"
         block
         icon="i-lucide-plus"
-        label="New note"
+        :label="$ts('sidebar.new')"
         @click="emit('close')"
       />
       <UButton
@@ -159,7 +161,7 @@ onMounted(() => {
         color="neutral"
         variant="soft"
         icon="i-lucide-folder-input"
-        label="Import text"
+        :label="$ts('sidebar.import')"
         :disabled="!importReady || loading || Boolean(error)"
         @click="emit('importNotes')"
       />
@@ -167,22 +169,22 @@ onMounted(() => {
         v-model="query"
         class="mt-3 w-full"
         icon="i-lucide-search"
-        placeholder="Search notes…"
-        aria-label="Search notes"
+        :placeholder="$ts('sidebar.searchPlaceholder')"
+        :aria-label="$ts('sidebar.searchLabel')"
       />
     </div>
 
     <nav
-      aria-label="Notes"
+      :aria-label="$ts('sidebar.notes')"
       class="min-h-0 flex-1 overflow-y-auto px-3 pb-5"
     >
       <p class="px-2 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-        {{ searching ? 'Search results' : 'Files' }}
+        {{ $ts(searching ? 'sidebar.results' : 'sidebar.files') }}
       </p>
       <div
         v-if="loading"
         class="space-y-2 px-2"
-        aria-label="Loading notes"
+        :aria-label="$ts('sidebar.loading')"
       >
         <USkeleton
           v-for="index in 4"
@@ -194,7 +196,7 @@ onMounted(() => {
         v-else-if="error || searchError"
         color="error"
         variant="subtle"
-        title="Could not load notes"
+        :title="$ts('sidebar.loadError')"
         :description="error || searchError"
       >
         <template #actions>
@@ -202,7 +204,7 @@ onMounted(() => {
             size="xs"
             color="error"
             variant="soft"
-            label="Retry"
+            :label="$ts('common.retry')"
             @click="error ? emit('retry') : search()"
           />
         </template>
@@ -210,7 +212,7 @@ onMounted(() => {
       <div
         v-else-if="searching && searchLoading"
         class="space-y-2 px-2"
-        aria-label="Searching notes"
+        :aria-label="$ts('sidebar.searching')"
       >
         <USkeleton
           v-for="index in 3"
@@ -227,10 +229,10 @@ onMounted(() => {
           class="mx-auto mb-2 size-6 text-dimmed"
         />
         <p class="text-sm font-medium text-toned">
-          No matching notes
+          {{ $ts('sidebar.noMatches') }}
         </p>
         <p class="mt-1 text-xs text-muted">
-          Search titles, paths, tags, and note content.
+          {{ $ts('sidebar.searchHint') }}
         </p>
       </div>
       <ul
@@ -248,7 +250,7 @@ onMounted(() => {
             @click="emit('close')"
           >
             <span class="flex items-start justify-between gap-2">
-              <span class="truncate text-sm font-medium text-highlighted">{{ result.title || 'Untitled' }}</span>
+              <span class="truncate text-sm font-medium text-highlighted">{{ result.title || $ts('common.untitled') }}</span>
             </span>
             <span class="mt-1 block truncate font-mono text-[11px] text-muted">{{ result.path }}</span>
             <span class="mt-1 line-clamp-2 text-xs leading-5 text-dimmed">{{ result.snippet }}</span>
@@ -259,7 +261,7 @@ onMounted(() => {
         v-else-if="!tree.length"
         class="px-3 py-8 text-center text-sm text-muted"
       >
-        Your vault is empty. Create a note to begin.
+        {{ $ts('sidebar.empty') }}
       </div>
       <UTree
         v-else
@@ -289,7 +291,7 @@ onMounted(() => {
               color="neutral"
               variant="ghost"
               class="opacity-60 group-hover:opacity-100"
-              :aria-label="`Create note in ${item.path}`"
+              :aria-label="$ts('sidebar.createIn', { path: item.path })"
               @click.stop="emit('close')"
             />
             <UIcon
@@ -308,7 +310,7 @@ onMounted(() => {
         color="neutral"
         variant="ghost"
         icon="i-lucide-tags"
-        label="Tags"
+        :label="$ts('sidebar.tags')"
         class="justify-start"
         @click="emit('close')"
       />
@@ -318,7 +320,7 @@ onMounted(() => {
         color="neutral"
         variant="ghost"
         icon="i-lucide-orbit"
-        label="Graph"
+        :label="$ts('sidebar.graph')"
         class="justify-start"
         @click="emit('close')"
       />
@@ -328,10 +330,13 @@ onMounted(() => {
         color="neutral"
         variant="ghost"
         icon="i-lucide-trash-2"
-        label="Trash"
+        :label="$ts('sidebar.trash')"
         class="justify-start"
         @click="emit('close')"
       />
+      <div class="mt-2 border-t border-default pt-2">
+        <LanguageSelector />
+      </div>
     </div>
   </aside>
 </template>
