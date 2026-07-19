@@ -6,6 +6,7 @@ import VaultQuickSwitcher from '~/components/vault/VaultQuickSwitcher.vue'
 
 const route = useRoute()
 const { $ts } = useI18n()
+const toast = useToast()
 const { notes, isLoading, listError, fetchNotes } = useNotes()
 const mobileOpen = shallowRef(false)
 const commandPaletteOpen = shallowRef(false)
@@ -16,7 +17,7 @@ const activeId = computed(() => typeof route.params.noteId === 'string' ? route.
 
 onMounted(() => {
   hydrated.value = true
-  if (!notes.value.length) fetchNotes()
+  fetchNotes()
 })
 
 function closeMobile() {
@@ -26,6 +27,16 @@ function closeMobile() {
 function openImport() {
   mobileOpen.value = false
   importOpen.value = true
+}
+
+async function syncNotes() {
+  const synced = await fetchNotes()
+  toast.add({
+    title: $ts(synced ? 'sidebar.synced' : 'sidebar.syncFailed'),
+    description: synced ? $ts('sidebar.syncedDescription') : listError.value?.message,
+    color: synced ? 'success' : 'error',
+    icon: synced ? 'i-lucide-cloud-check' : 'i-lucide-cloud-alert'
+  })
 }
 
 watch(() => route.fullPath, closeMobile)
@@ -53,6 +64,7 @@ watch(quickSwitcherOpen, (value) => {
         @quick-switch="quickSwitcherOpen = true"
         @import-notes="openImport"
         @retry="fetchNotes"
+        @sync="syncNotes"
       />
       <main class="relative min-w-0 overflow-y-auto">
         <UButton
@@ -86,6 +98,7 @@ watch(quickSwitcherOpen, (value) => {
           @quick-switch="quickSwitcherOpen = true"
           @import-notes="openImport"
           @retry="fetchNotes"
+          @sync="syncNotes"
         />
       </template>
     </USlideover>

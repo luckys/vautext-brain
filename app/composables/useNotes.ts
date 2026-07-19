@@ -45,8 +45,10 @@ export function useNotes() {
     listError.value = null
     try {
       notes.value = sortNotes(await $fetch<NoteSummary[]>('/api/notes'))
+      return true
     } catch (cause) {
       listError.value = normalizeError(cause)
+      return false
     } finally {
       isLoading.value = false
     }
@@ -67,6 +69,7 @@ export function useNotes() {
     try {
       const note = await $fetch<Note>('/api/notes', { method: 'POST', body: input })
       upsertNote(note)
+      await fetchNotes()
       return note
     } catch (cause) {
       error.value = normalizeError(cause)
@@ -84,6 +87,7 @@ export function useNotes() {
         headers: { 'If-Match': `"${etag}"` }
       })
       upsertNote(note)
+      await fetchNotes()
       return note
     } catch (cause) {
       error.value = normalizeError(cause)

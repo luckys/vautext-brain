@@ -26,7 +26,7 @@ interface VaultTreeNoteItem extends TreeItem {
 type VaultTreeItem = VaultTreeFolderItem | VaultTreeNoteItem
 
 const props = defineProps<{ notes: readonly NoteSummary[], activeId?: string, loading: boolean, error?: string }>()
-const emit = defineEmits<{ close: [], retry: [], quickSwitch: [], commandPalette: [], importNotes: [] }>()
+const emit = defineEmits<{ close: [], retry: [], sync: [], quickSwitch: [], commandPalette: [], importNotes: [] }>()
 const colorMode = useColorMode()
 const { $ts } = useI18n()
 const { query, results, loading: searchLoading, error: searchError, search } = useVaultSearch()
@@ -304,6 +304,17 @@ onMounted(() => {
       </UTree>
     </nav>
     <div class="border-t border-default p-3">
+      <UButton
+        block
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-refresh-cw"
+        :label="$ts('sidebar.sync')"
+        :loading="loading"
+        :disabled="loading"
+        class="justify-start"
+        @click="emit('sync')"
+      />
       <UButton
         to="/tags"
         block
