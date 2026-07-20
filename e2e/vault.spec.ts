@@ -191,7 +191,7 @@ test('imports text files and skips existing note paths', async ({ page, request 
     await expect(page.locator('[data-vault-hydrated="true"]')).toBeAttached()
     const navigationButton = page.getByRole('button', { name: 'Open note navigation' })
     if (await navigationButton.isVisible()) await navigationButton.click()
-    await page.getByRole('button', { name: 'Import text' }).click()
+    await page.getByRole('button', { name: 'Import files' }).click()
 
     await page.getByLabel('Choose text files to import').setInputFiles([
       {

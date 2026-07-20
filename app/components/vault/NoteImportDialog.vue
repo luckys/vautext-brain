@@ -21,7 +21,6 @@ const importing = shallowRef(false)
 const processed = shallowRef(0)
 const result = shallowRef<ImportResult>()
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
-const folderInput = useTemplateRef<HTMLInputElement>('folderInput')
 const duplicateCount = computed(() => {
   const existing = new Set(props.existingPaths)
   const seen = new Set<string>()
@@ -39,16 +38,15 @@ function reset() {
   processed.value = 0
   result.value = undefined
   if (fileInput.value) fileInput.value.value = ''
-  if (folderInput.value) folderInput.value.value = ''
 }
 
-function selectFiles(event: Event, fromFolder: boolean) {
+function selectFiles(event: Event) {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
   selected.value = textImportFiles(files.map(file => ({
     name: file.name,
     relativePath: file.webkitRelativePath || file.name
-  })), fromFolder).map(({ file: descriptor, path }) => ({
+  }))).map(({ file: descriptor, path }) => ({
     file: files.find(candidate => candidate.name === descriptor.name && (candidate.webkitRelativePath || candidate.name) === descriptor.relativePath)!,
     path
   }))
@@ -112,7 +110,7 @@ watch(open, (value) => {
   >
     <template #body>
       <div class="space-y-5">
-        <div class="grid gap-3 sm:grid-cols-2">
+        <div>
           <UButton
             color="neutral"
             variant="outline"
@@ -122,15 +120,6 @@ watch(open, (value) => {
             :disabled="importing"
             @click="fileInput?.click()"
           />
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-folder-open"
-            :label="$ts('import.chooseFolder')"
-            class="h-20 justify-center"
-            :disabled="importing"
-            @click="folderInput?.click()"
-          />
           <input
             ref="fileInput"
             class="hidden"
@@ -138,18 +127,7 @@ watch(open, (value) => {
             multiple
             accept=".md,.markdown,.txt,text/markdown,text/plain"
             :aria-label="$ts('import.filesLabel')"
-            @change="selectFiles($event, false)"
-          >
-          <input
-            ref="folderInput"
-            class="hidden"
-            type="file"
-            multiple
-            webkitdirectory
-            directory
-            accept=".md,.markdown,.txt,text/markdown,text/plain"
-            :aria-label="$ts('import.folderLabel')"
-            @change="selectFiles($event, true)"
+            @change="selectFiles"
           >
         </div>
 

@@ -13,7 +13,7 @@ interface ManifestEntry {
 interface LocalEntry { path: string, sourcePath: string, content: string, hash: string }
 interface LocalScan { entries: Map<string, LocalEntry>, collisions: Map<string, string[]> }
 interface LinkedRoot { handle: FileSystemDirectoryHandle, rootId: string }
-type FolderSyncStatus = 'unsupported' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
+type FolderSyncStatus = 'unsupported' | 'insecure-context' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
 
 const DATABASE = 'vautext-folder-sync'
 const STORE = 'sync'
@@ -160,6 +160,10 @@ export function useFolderSync() {
 
   async function initialize() {
     if (!import.meta.client) return
+    if (!window.isSecureContext) {
+      status.value = 'insecure-context'
+      return
+    }
     if (!window.showDirectoryPicker) {
       status.value = 'unsupported'
       return
@@ -185,6 +189,10 @@ export function useFolderSync() {
   }
 
   async function link() {
+    if (!window.isSecureContext) {
+      status.value = 'insecure-context'
+      return
+    }
     if (!window.showDirectoryPicker) return
     try {
       const selected = await window.showDirectoryPicker({ mode: 'readwrite' })

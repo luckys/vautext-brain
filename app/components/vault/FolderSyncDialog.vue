@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type FolderSyncStatus = 'unsupported' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
+type FolderSyncStatus = 'unsupported' | 'insecure-context' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
 
 const props = defineProps<{
   status: FolderSyncStatus
@@ -23,7 +23,7 @@ const syncedLabel = computed(() => props.lastSyncedAt ? new Intl.DateTimeFormat(
     <template #body>
       <div class="space-y-4">
         <UAlert
-          :color="status === 'error' || status === 'unsupported' ? 'error' : status === 'permission-needed' ? 'warning' : 'neutral'"
+          :color="status === 'error' || status === 'unsupported' || status === 'insecure-context' ? 'error' : status === 'permission-needed' ? 'warning' : 'neutral'"
           variant="subtle"
           :icon="status === 'syncing' ? 'i-lucide-loader-circle' : 'i-lucide-folder-sync'"
           :title="$ts(`folderSync.status.${status}`)"
@@ -72,7 +72,7 @@ const syncedLabel = computed(() => props.lastSyncedAt ? new Intl.DateTimeFormat(
           @click="emit('permission')"
         />
         <UButton
-          v-else-if="!rootName && status !== 'unsupported'"
+          v-else-if="!rootName && status !== 'unsupported' && status !== 'insecure-context'"
           icon="i-lucide-folder-plus"
           :label="$ts('folderSync.link')"
           @click="emit('link')"
