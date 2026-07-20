@@ -84,12 +84,12 @@ export function useNotes() {
     }
   }
 
-  async function createNote(input: NoteInput) {
+  async function createNote(input: NoteInput, refresh = true) {
     error.value = null
     try {
       const note = await $fetch<Note>('/api/notes', { method: 'POST', body: input })
       upsertNote(note)
-      await fetchNotes()
+      if (refresh) await fetchNotes()
       return note
     } catch (cause) {
       error.value = normalizeError(cause)
@@ -97,7 +97,7 @@ export function useNotes() {
     }
   }
 
-  async function updateNote(noteId: string, input: NoteUpdate) {
+  async function updateNote(noteId: string, input: NoteUpdate, refresh = true) {
     error.value = null
     try {
       const { etag, ...body } = input
@@ -107,7 +107,7 @@ export function useNotes() {
         headers: { 'If-Match': `"${etag}"` }
       })
       upsertNote(note)
-      await fetchNotes()
+      if (refresh) await fetchNotes()
       return note
     } catch (cause) {
       error.value = normalizeError(cause)

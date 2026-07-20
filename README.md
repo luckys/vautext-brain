@@ -105,6 +105,30 @@ structure is preserved, plain text is converted to Markdown paths, and existing
 paths are skipped. Import uses the browser's owner session. There is no
 command-line credential or service-token importer.
 
+## Browser folder sync (Chromium)
+
+Open **Folder sync** in the sidebar and link the vault root directory. The
+directory handle and a per-root sync manifest are stored in IndexedDB; file
+contents are not copied into the manifest. After reload, Chromium may require
+you to grant access again with the explicit **Grant access** action. With access
+granted, sync runs immediately and about every five seconds while the app is
+open. The existing **Sync** action reconciles the linked folder before refreshing
+the note list.
+
+Nested paths stay relative to the selected root. `.md`, `.markdown`, and `.txt`
+files are synchronized as `.md` note paths; hidden and unsupported entries are
+ignored. Concurrent local and remote edits preserve local content in a
+timestamped conflict copy on both sides, then make the remote version canonical
+at the original path. Optimistic ETags prevent blind remote overwrites.
+
+This first version does **not propagate deletions**: if a known file or note is
+missing on one side, the existing side restores it. Sync only runs in the linked
+browser profile while this page is open, requires Chromium's File System Access
+API, and has no background-service guarantee. Linking grants the site read/write
+access to supported files under the selected directory; use a dedicated vault
+folder, review conflict copies, unlink when no longer needed, and revoke the
+site's filesystem permission in browser settings if access should end.
+
 ## API
 
 ```text

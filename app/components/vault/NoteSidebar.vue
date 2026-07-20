@@ -34,6 +34,7 @@ const emit = defineEmits<{
   quickSwitch: []
   commandPalette: []
   importNotes: []
+  folderSync: []
   deleteTarget: [target: { kind: 'note' | 'folder', path: string, notes: NoteSummary[] }]
 }>()
 const colorMode = useColorMode()
@@ -356,6 +357,15 @@ onMounted(() => {
         :disabled="loading"
         class="justify-start"
         @click="emit('sync')"
+      />
+      <UButton
+        block
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-folder-sync"
+        :label="$ts('folderSync.sidebar')"
+        class="justify-start"
+        @click="emit('folderSync')"
       />
       <UButton
         to="/tags"
