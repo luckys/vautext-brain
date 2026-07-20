@@ -27,7 +27,7 @@
     "github-slugger": "^2.0.0",
     "h3": "1.15.11",
     "mermaid": "^11.16.0",
-    "nuxt": "^4.4.8",
+    "nuxt": "^4.5.0",
     "nuxt-i18n-micro": "^3.21.4",
     "tailwindcss": "^4.3.1",
     "uuid": "^14.0.1",
