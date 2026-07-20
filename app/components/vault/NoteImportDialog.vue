@@ -13,7 +13,22 @@ interface ImportResult {
   failed: string[]
 }
 
-const props = defineProps<{ existingPaths: readonly string[] }>()
+type FolderSyncStatus = 'unsupported' | 'insecure-context' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
+
+const props = defineProps<{
+  existingPaths: readonly string[]
+  folderStatus: FolderSyncStatus
+  folderRootName: string
+  folderLastSyncedAt?: string
+  folderConflicts: number
+  folderError?: string
+}>()
+const emit = defineEmits<{
+  linkFolder: []
+  grantFolderPermission: []
+  syncFolder: []
+  unlinkFolder: []
+}>()
 const { createNote } = useNotes()
 const open = defineModel<boolean>('open', { default: false })
 const selected = shallowRef<SelectedImport[]>([])
@@ -32,6 +47,9 @@ const duplicateCount = computed(() => {
   return duplicates
 })
 const readyCount = computed(() => selected.value.length - duplicateCount.value)
+const folderSyncedLabel = computed(() => props.folderLastSyncedAt
+  ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(props.folderLastSyncedAt))
+  : '')
 
 function reset() {
   selected.value = []
@@ -109,8 +127,8 @@ watch(open, (value) => {
     :ui="{ content: 'sm:max-w-2xl' }"
   >
     <template #body>
-      <div class="space-y-5">
-        <div>
+      <div class="space-y-6">
+        <div class="grid gap-3 sm:grid-cols-2">
           <UButton
             color="neutral"
             variant="outline"
@@ -119,6 +137,15 @@ watch(open, (value) => {
             class="h-20 justify-center"
             :disabled="importing"
             @click="fileInput?.click()"
+          />
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-folder-sync"
+            :label="$ts('import.chooseFolder')"
+            class="h-20 justify-center"
+            :disabled="importing || folderStatus === 'syncing' || folderStatus === 'unsupported' || folderStatus === 'insecure-context'"
+            @click="emit('linkFolder')"
           />
           <input
             ref="fileInput"
@@ -129,6 +156,11 @@ watch(open, (value) => {
             :aria-label="$ts('import.filesLabel')"
             @change="selectFiles"
           >
+        </div>
+
+        <div class="grid gap-1 text-xs text-muted sm:grid-cols-2 sm:gap-3">
+          <p>{{ $ts('import.filesExplanation') }}</p>
+          <p>{{ $ts('import.folderExplanation') }}</p>
         </div>
 
         <div
@@ -200,6 +232,66 @@ watch(open, (value) => {
           :title="$ts('import.result', { created: result.created, skipped: result.skipped })"
           :description="result.failed.length ? $tc('import.failed', { count: result.failed.length, error: result.failed[0] ?? '' }) : $ts('import.success')"
         />
+
+        <section
+          class="space-y-4 border-t border-default pt-5"
+          :aria-label="$ts('folderSync.title')"
+        >
+          <UAlert
+            :color="folderStatus === 'error' || folderStatus === 'unsupported' || folderStatus === 'insecure-context' ? 'error' : folderStatus === 'permission-needed' ? 'warning' : 'neutral'"
+            variant="subtle"
+            :icon="folderStatus === 'syncing' ? 'i-lucide-loader-circle' : 'i-lucide-folder-sync'"
+            :title="$ts(`folderSync.status.${folderStatus}`)"
+            :description="folderError || (folderRootName ? $ts('folderSync.linkedRoot', { root: folderRootName }) : $ts('folderSync.notLinkedHint'))"
+          />
+          <dl
+            v-if="folderLastSyncedAt || folderConflicts"
+            class="grid grid-cols-2 gap-3 rounded-lg border border-default bg-elevated/40 p-3 text-sm"
+          >
+            <div>
+              <dt class="text-muted">
+                {{ $ts('folderSync.lastSync') }}
+              </dt>
+              <dd class="mt-1 font-medium">
+                {{ folderSyncedLabel }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-muted">
+                {{ $ts('folderSync.conflicts') }}
+              </dt>
+              <dd class="mt-1 font-medium">
+                {{ folderConflicts }}
+              </dd>
+            </div>
+          </dl>
+          <p class="text-xs leading-5 text-muted">
+            {{ $ts('folderSync.security') }}
+          </p>
+          <div class="flex flex-wrap justify-end gap-2">
+            <UButton
+              v-if="folderRootName"
+              color="error"
+              variant="ghost"
+              :label="$ts('folderSync.unlink')"
+              :disabled="folderStatus === 'syncing'"
+              @click="emit('unlinkFolder')"
+            />
+            <UButton
+              v-if="folderStatus === 'permission-needed'"
+              icon="i-lucide-shield-check"
+              :label="$ts('folderSync.grant')"
+              @click="emit('grantFolderPermission')"
+            />
+            <UButton
+              v-else-if="folderRootName"
+              icon="i-lucide-refresh-cw"
+              :loading="folderStatus === 'syncing'"
+              :label="$ts('folderSync.syncNow')"
+              @click="emit('syncFolder')"
+            />
+          </div>
+        </section>
       </div>
     </template>
 

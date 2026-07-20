@@ -99,16 +99,16 @@ before deployment. A config/database mismatch fails closed and never rebinds.
 
 ## Browser vault import
 
-Sign in as the owner and choose **Import files** in the browser. Select individual
+Sign in as the owner and choose **Import** in the browser. Choose **Files** to select individual
 `.md`, `.markdown`, or `.txt` files for a one-time copy. Plain text is converted
 to Markdown paths and existing paths are skipped. Import does not retain access
-to the source files; use **Folder sync** when a directory should remain linked
-bidirectionally. Both flows use the browser's owner session. There is no
+to the source files; choose **Folder** in the same dialog when a directory should
+remain linked bidirectionally while the app is open. Both flows use the browser's owner session. There is no
 command-line credential or service-token importer.
 
 ## Browser folder sync
 
-Open **Folder sync** in the sidebar and link the vault root directory. The
+Open **Import** in the sidebar, then choose **Folder** to link the vault root directory. The
 directory handle and a per-root sync manifest are stored in IndexedDB; file
 contents are not copied into the manifest. After reload, the browser may require
 you to grant access again with the explicit **Grant access** action. With access

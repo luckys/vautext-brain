@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import NoteSidebar from '~/components/vault/NoteSidebar.vue'
 import NoteImportDialog from '~/components/vault/NoteImportDialog.vue'
-import FolderSyncDialog from '~/components/vault/FolderSyncDialog.vue'
 import VaultCommandPalette from '~/components/vault/VaultCommandPalette.vue'
 import VaultQuickSwitcher from '~/components/vault/VaultQuickSwitcher.vue'
 import type { NoteSummary } from '~/composables/useNotes'
@@ -20,7 +19,6 @@ const mobileOpen = shallowRef(false)
 const commandPaletteOpen = shallowRef(false)
 const quickSwitcherOpen = shallowRef(false)
 const importOpen = shallowRef(false)
-const folderSyncOpen = shallowRef(false)
 const folderSync = useFolderSync()
 const hydrated = shallowRef(false)
 const pendingDelete = shallowRef<SidebarDeleteTarget>()
@@ -49,11 +47,6 @@ async function syncNotes() {
     color: synced ? 'success' : 'error',
     icon: synced ? 'i-lucide-cloud-check' : 'i-lucide-cloud-alert'
   })
-}
-
-function openFolderSync() {
-  mobileOpen.value = false
-  folderSyncOpen.value = true
 }
 
 function requestSidebarDelete(target: SidebarDeleteTarget) {
@@ -107,7 +100,6 @@ watch(quickSwitcherOpen, (value) => {
         @command-palette="commandPaletteOpen = true"
         @quick-switch="quickSwitcherOpen = true"
         @import-notes="openImport"
-        @folder-sync="openFolderSync"
         @retry="fetchNotes"
         @sync="syncNotes"
         @delete-target="requestSidebarDelete"
@@ -143,7 +135,6 @@ watch(quickSwitcherOpen, (value) => {
           @command-palette="commandPaletteOpen = true"
           @quick-switch="quickSwitcherOpen = true"
           @import-notes="openImport"
-          @folder-sync="openFolderSync"
           @retry="fetchNotes"
           @sync="syncNotes"
           @delete-target="requestSidebarDelete"
@@ -166,19 +157,15 @@ watch(quickSwitcherOpen, (value) => {
     <NoteImportDialog
       v-model:open="importOpen"
       :existing-paths="notes.map(note => note.path)"
-    />
-
-    <FolderSyncDialog
-      v-model:open="folderSyncOpen"
-      :status="folderSync.status.value"
-      :root-name="folderSync.rootName.value"
-      :last-synced-at="folderSync.lastSyncedAt.value"
-      :conflicts="folderSync.conflicts.value"
-      :error="folderSync.error.value"
-      @link="folderSync.link"
-      @permission="folderSync.grantPermission"
-      @sync="folderSync.sync"
-      @unlink="folderSync.unlink"
+      :folder-status="folderSync.status.value"
+      :folder-root-name="folderSync.rootName.value"
+      :folder-last-synced-at="folderSync.lastSyncedAt.value"
+      :folder-conflicts="folderSync.conflicts.value"
+      :folder-error="folderSync.error.value"
+      @link-folder="folderSync.link"
+      @grant-folder-permission="folderSync.grantPermission"
+      @sync-folder="folderSync.sync"
+      @unlink-folder="folderSync.unlink"
     />
 
     <UModal
