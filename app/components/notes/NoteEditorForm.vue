@@ -138,6 +138,10 @@ function onShortcut(event: KeyboardEvent) {
         v-model="workspaceMode"
       />
       <div class="flex items-center gap-2">
+        <NoteSpeechControls
+          v-if="mode === 'edit'"
+          :markdown="form.content"
+        />
         <UButton
           v-if="mode === 'edit'"
           type="button"
