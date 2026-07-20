@@ -39,6 +39,11 @@ describe('convertMarkdownForPreview', () => {
     )
   })
 
+  it('preserves Mermaid source for the diagram renderer', () => {
+    const source = '```mermaid\nflowchart LR\n  A[Start] --> B[[folder/Alpha]]\n```'
+    expect(convertMarkdownForPreview(source, notes, assets)).toBe(source)
+  })
+
   it('rewrites standard relative images and resolves sibling notes first', () => {
     expect(convertMarkdownForPreview('![](assets/my%20image.png) [[Alpha]]', notes, assets, 'folder/current.md')).toBe(
       '![](/api/assets/assets/my%20image.png) [Alpha](/notes/alpha)'

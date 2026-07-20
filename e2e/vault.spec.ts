@@ -151,6 +151,26 @@ test('navigates, renders wikilinks, edits, and searches a vault', async ({ page,
   }
 })
 
+test('renders Mermaid diagrams in note previews', async ({ page, request }, testInfo) => {
+  const suffix = `${Date.now()}-${testInfo.project.name}`
+  const note = await createNote(request, {
+    title: `Mermaid ${suffix}`,
+    path: `e2e/${suffix}/mermaid.md`,
+    content: '# Diagram\n\n```mermaid\nflowchart LR\n  Start --> Finish\n```'
+  })
+
+  try {
+    await page.goto(`/notes/${note.id}`)
+    const diagram = page.locator('.mermaid-diagram')
+    await expect(diagram.locator('svg')).toBeVisible({ timeout: 30_000 })
+    await expect(diagram).toContainText('Start')
+    await expect(diagram).toContainText('Finish')
+    await expect(diagram.locator('script, foreignObject, [onload], [href^="javascript:"]')).toHaveCount(0)
+  } finally {
+    await deleteNote(request, note)
+  }
+})
+
 test('imports text files and skips existing note paths', async ({ page, request }, testInfo) => {
   const suffix = `${Date.now()}-${testInfo.project.name}`.toLocaleLowerCase()
   const existing = await createNote(request, {
