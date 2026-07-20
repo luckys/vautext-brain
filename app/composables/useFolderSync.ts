@@ -13,7 +13,7 @@ interface ManifestEntry {
 interface LocalEntry { path: string, sourcePath: string, content: string, hash: string }
 interface LocalScan { entries: Map<string, LocalEntry>, collisions: Map<string, string[]> }
 interface LinkedRoot { handle: FileSystemDirectoryHandle, rootId: string }
-type FolderSyncStatus = 'unsupported' | 'insecure-context' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
+type FolderSyncStatus = 'unsupported' | 'brave-unsupported' | 'insecure-context' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
 
 const DATABASE = 'vautext-folder-sync'
 const STORE = 'sync'
@@ -146,6 +146,8 @@ export function useFolderSync() {
   const rootId = useState('folder-sync-root-id', () => '')
   const lastSyncedAt = useState<string | undefined>('folder-sync-last-at', () => undefined)
   const conflicts = useState('folder-sync-conflicts', () => 0)
+  const syncProcessed = useState('folder-sync-processed', () => 0)
+  const syncTotal = useState('folder-sync-total', () => 0)
   const error = useState<string | undefined>('folder-sync-error', () => undefined)
   const restored = useState('folder-sync-restored', () => false)
   const running = useState<Promise<boolean> | undefined>('folder-sync-running', () => undefined)
@@ -165,7 +167,7 @@ export function useFolderSync() {
       return
     }
     if (!window.showDirectoryPicker) {
-      status.value = 'unsupported'
+      status.value = await navigator.brave?.isBrave() ? 'brave-unsupported' : 'unsupported'
       return
     }
     try {
@@ -193,7 +195,10 @@ export function useFolderSync() {
       status.value = 'insecure-context'
       return
     }
-    if (!window.showDirectoryPicker) return
+    if (!window.showDirectoryPicker) {
+      status.value = await navigator.brave?.isBrave() ? 'brave-unsupported' : 'unsupported'
+      return
+    }
     try {
       const selected = await window.showDirectoryPicker({ mode: 'readwrite' })
       if (await selected.requestPermission({ mode: 'readwrite' }) !== 'granted') return
@@ -272,6 +277,8 @@ export function useFolderSync() {
     status.value = 'syncing'
     error.value = undefined
     conflicts.value = 0
+    syncProcessed.value = 0
+    syncTotal.value = 0
     if (!await fetchNotes()) throw new Error('Could not refresh remote notes before folder synchronization.')
     const localScan = await readLocal(root)
     if (localScan.collisions.size) {
@@ -286,6 +293,7 @@ export function useFolderSync() {
     const previous = new Map((await stored<ManifestEntry[]>(manifestKey) ?? []).map(entry => [entry.path, entry]))
     const next: ManifestEntry[] = []
     const paths = [...new Set([...local.keys(), ...remote.keys()])].sort()
+    syncTotal.value = paths.length
 
     for (const path of paths) {
       let localEntry = local.get(path)
@@ -329,6 +337,8 @@ export function useFolderSync() {
           continue
         }
         throw cause
+      } finally {
+        syncProcessed.value++
       }
 
       if (localEntry && summary) next.push({ path, localHash: localEntry.hash, remoteNoteId: summary.id, remoteEtag: summary.etag, lastSync: new Date().toISOString() })
@@ -375,5 +385,5 @@ export function useFolderSync() {
   onMounted(initialize)
   onBeforeUnmount(stopPolling)
 
-  return { status: readonly(status), rootName: readonly(rootName), linked, lastSyncedAt: readonly(lastSyncedAt), conflicts: readonly(conflicts), error: readonly(error), initialize, link, grantPermission, unlink, sync }
+  return { status: readonly(status), rootName: readonly(rootName), linked, lastSyncedAt: readonly(lastSyncedAt), conflicts: readonly(conflicts), syncProcessed: readonly(syncProcessed), syncTotal: readonly(syncTotal), error: readonly(error), initialize, link, grantPermission, unlink, sync }
 }

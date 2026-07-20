@@ -126,7 +126,8 @@ This first version does **not propagate deletions**: if a known file or note is
 missing on one side, the existing side restores it. Sync only runs in the linked
 browser profile while this page is open, requires the File System Access API in
 a secure context (HTTPS or `localhost`, not an HTTP LAN address), and has no
-background-service guarantee. Linking grants the site read/write
+background-service guarantee. Brave disables this writable filesystem API;
+use Chrome or Edge for linked-folder sync. Linking grants the site read/write
 access to supported files under the selected directory; use a dedicated vault
 folder, review conflict copies, unlink when no longer needed, and revoke the
 site's filesystem permission in browser settings if access should end.

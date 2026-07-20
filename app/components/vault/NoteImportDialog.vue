@@ -13,7 +13,7 @@ interface ImportResult {
   failed: string[]
 }
 
-type FolderSyncStatus = 'unsupported' | 'insecure-context' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
+type FolderSyncStatus = 'unsupported' | 'brave-unsupported' | 'insecure-context' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
 
 const props = defineProps<{
   existingPaths: readonly string[]
@@ -21,6 +21,8 @@ const props = defineProps<{
   folderRootName: string
   folderLastSyncedAt?: string
   folderConflicts: number
+  folderSyncProcessed: number
+  folderSyncTotal: number
   folderError?: string
 }>()
 const emit = defineEmits<{
@@ -144,7 +146,7 @@ watch(open, (value) => {
             icon="i-lucide-folder-sync"
             :label="$ts('import.chooseFolder')"
             class="h-20 justify-center"
-            :disabled="importing || folderStatus === 'syncing' || folderStatus === 'unsupported' || folderStatus === 'insecure-context'"
+            :disabled="importing || folderStatus === 'syncing' || folderStatus === 'unsupported' || folderStatus === 'brave-unsupported' || folderStatus === 'insecure-context'"
             @click="emit('linkFolder')"
           />
           <input
@@ -218,12 +220,20 @@ watch(open, (value) => {
           </p>
         </div>
 
-        <UProgress
-          v-if="importing"
-          :model-value="processed"
-          :max="selected.length"
-          :aria-label="$ts('import.progress')"
-        />
+        <div
+          v-if="importing || result"
+          class="space-y-2"
+        >
+          <div class="flex items-center justify-between text-xs text-muted">
+            <span>{{ $ts('import.progress') }}</span>
+            <span>{{ processed }} / {{ selected.length }}</span>
+          </div>
+          <UProgress
+            :model-value="processed"
+            :max="selected.length"
+            :aria-label="$ts('import.progress')"
+          />
+        </div>
 
         <UAlert
           v-if="result"
@@ -238,12 +248,32 @@ watch(open, (value) => {
           :aria-label="$ts('folderSync.title')"
         >
           <UAlert
-            :color="folderStatus === 'error' || folderStatus === 'unsupported' || folderStatus === 'insecure-context' ? 'error' : folderStatus === 'permission-needed' ? 'warning' : 'neutral'"
+            :color="folderStatus === 'error' || folderStatus === 'unsupported' || folderStatus === 'brave-unsupported' || folderStatus === 'insecure-context' ? 'error' : folderStatus === 'permission-needed' ? 'warning' : 'neutral'"
             variant="subtle"
             :icon="folderStatus === 'syncing' ? 'i-lucide-loader-circle' : 'i-lucide-folder-sync'"
             :title="$ts(`folderSync.status.${folderStatus}`)"
             :description="folderError || (folderRootName ? $ts('folderSync.linkedRoot', { root: folderRootName }) : $ts('folderSync.notLinkedHint'))"
           />
+          <div
+            v-if="folderStatus === 'syncing'"
+            class="space-y-2"
+          >
+            <div class="flex items-center justify-between text-xs text-muted">
+              <span>{{ $ts('import.progress') }}</span>
+              <span v-if="folderSyncTotal">{{ folderSyncProcessed }} / {{ folderSyncTotal }}</span>
+            </div>
+            <UProgress
+              v-if="folderSyncTotal"
+              :model-value="folderSyncProcessed"
+              :max="folderSyncTotal"
+              :aria-label="$ts('import.progress')"
+            />
+            <UProgress
+              v-else
+              animation="carousel"
+              :aria-label="$ts('import.progress')"
+            />
+          </div>
           <dl
             v-if="folderLastSyncedAt || folderConflicts"
             class="grid grid-cols-2 gap-3 rounded-lg border border-default bg-elevated/40 p-3 text-sm"
