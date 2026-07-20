@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildNoteTree } from '../app/utils/note-tree'
+import { buildNoteTree, notesInFolder } from '../app/utils/note-tree'
 
 const note = (id: string, path: string, title = id) => ({
   id,
@@ -32,5 +32,16 @@ describe('buildNoteTree', () => {
         { type: 'note', name: 'Beta', note: { id: 'z' } }
       ]
     })
+  })
+
+  it('selects exact folder descendants without matching sibling prefixes', () => {
+    const notes = [
+      note('work', 'Work/Plan.md'),
+      note('nested', 'Work/Ideas/New.md'),
+      note('workshop', 'Workshop/Agenda.md'),
+      note('root', 'Work.md')
+    ]
+
+    expect(notesInFolder(notes, 'Work').map(item => item.id)).toEqual(['work', 'nested'])
   })
 })

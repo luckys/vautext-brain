@@ -1,6 +1,11 @@
 import type { Note, TrashedNoteSummary } from '#shared/contracts/notes'
 import type { NotesError } from './useNotes'
 
+export interface PurgeTrashResult {
+  purged: TrashedNoteSummary[]
+  failed: Array<{ item: TrashedNoteSummary, error: NotesError }>
+}
+
 function normalizeTrashError(error: unknown): NotesError {
   const candidate = error as { statusCode?: number, status?: number, data?: { message?: string }, message?: string }
   const statusCode = candidate?.statusCode ?? candidate?.status
@@ -61,5 +66,24 @@ export function useTrash() {
     }
   }
 
-  return { items: shallowReadonly(items), loading: readonly(loading), error: readonly(error), clearError, fetchTrash, restoreNote, purgeNote }
+  async function purgeAll(candidates: readonly TrashedNoteSummary[]): Promise<PurgeTrashResult> {
+    clearError()
+    const result: PurgeTrashResult = { purged: [], failed: [] }
+    for (const item of candidates) {
+      try {
+        await $fetch(`/api/trash/${encodeURIComponent(item.trashId)}`, {
+          method: 'DELETE',
+          headers: { 'If-Match': `"${item.etag}"` }
+        })
+        items.value = items.value.filter(candidate => candidate.trashId !== item.trashId)
+        result.purged.push(item)
+      } catch (cause) {
+        result.failed.push({ item, error: normalizeTrashError(cause) })
+      }
+    }
+    error.value = result.failed[0]?.error ?? null
+    return result
+  }
+
+  return { items: shallowReadonly(items), loading: readonly(loading), error: readonly(error), clearError, fetchTrash, restoreNote, purgeNote, purgeAll }
 }

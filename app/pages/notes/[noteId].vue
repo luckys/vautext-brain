@@ -17,6 +17,8 @@ const savedAt = shallowRef<Date>()
 const dirty = shallowRef(false)
 const deleteModalOpen = shallowRef(false)
 const contextOpen = shallowRef(false)
+const outlineMarkdown = shallowRef('')
+const previewVisible = shallowRef(true)
 const noteId = computed(() => String(route.params.noteId))
 let loadSequence = 0
 
@@ -32,7 +34,10 @@ async function load() {
   clearError()
   try {
     const loaded = await getNote(noteId.value)
-    if (sequence === loadSequence) note.value = loaded
+    if (sequence === loadSequence) {
+      note.value = loaded
+      outlineMarkdown.value = loaded.content
+    }
   } catch {
     if (sequence === loadSequence) note.value = null
   } finally {
@@ -152,12 +157,16 @@ async function remove() {
             @save="save"
             @delete="deleteModalOpen = true"
             @dirty-change="dirty = $event"
+            @content-change="outlineMarkdown = $event"
+            @mode-change="previewVisible = $event !== 'edit'"
           />
         </div>
         <NoteContextPanel
           class="hidden border-l border-default xl:flex"
           :note="note"
           :notes="notes"
+          :markdown="outlineMarkdown"
+          :show-outline="previewVisible"
         />
       </div>
 
@@ -172,6 +181,8 @@ async function remove() {
           <NoteContextPanel
             :note="note"
             :notes="notes"
+            :markdown="outlineMarkdown"
+            :show-outline="previewVisible"
             @navigate="contextOpen = false"
           />
         </template>

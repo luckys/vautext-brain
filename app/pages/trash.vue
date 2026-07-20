@@ -3,11 +3,13 @@ import type { TrashedNoteSummary } from '#shared/contracts/notes'
 import TrashNoteCard from '~/components/trash/TrashNoteCard.vue'
 
 const toast = useToast()
-const { $ts } = useI18n()
+const { $ts, $tc } = useI18n()
 const { upsertNote } = useNotes()
-const { items, loading, error, clearError, fetchTrash, restoreNote, purgeNote } = useTrash()
+const { items, loading, error, clearError, fetchTrash, restoreNote, purgeNote, purgeAll } = useTrash()
 const action = shallowRef<{ trashId: string, kind: 'restore' | 'purge' }>()
 const pendingPurge = shallowRef<TrashedNoteSummary>()
+const emptyModalOpen = shallowRef(false)
+const emptying = shallowRef(false)
 
 onMounted(fetchTrash)
 onBeforeUnmount(clearError)
@@ -42,26 +44,53 @@ async function purge() {
     action.value = undefined
   }
 }
+
+async function emptyTrash() {
+  const snapshot = [...items.value]
+  if (!snapshot.length) return
+  emptying.value = true
+  const result = await purgeAll(snapshot)
+  await fetchTrash()
+  emptying.value = false
+  emptyModalOpen.value = false
+  toast.add({
+    title: $ts(result.failed.length ? 'trash.emptyPartial' : 'trash.emptied'),
+    description: $ts('trash.emptyResult', { deleted: result.purged.length, failed: result.failed.length }),
+    color: result.failed.length ? 'warning' : 'success',
+    icon: result.failed.length ? 'i-lucide-triangle-alert' : 'i-lucide-trash-2'
+  })
+}
 </script>
 
 <template>
   <div class="mx-auto min-h-full w-full max-w-4xl px-6 py-16 sm:px-10 sm:py-20">
     <header class="border-b border-default pb-8">
-      <div class="flex items-center gap-3">
-        <div class="flex size-11 items-center justify-center rounded-xl bg-elevated text-muted">
-          <UIcon
-            name="i-lucide-trash-2"
-            class="size-5"
-          />
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="flex size-11 items-center justify-center rounded-xl bg-elevated text-muted">
+            <UIcon
+              name="i-lucide-trash-2"
+              class="size-5"
+            />
+          </div>
+          <div>
+            <h1 class="text-3xl font-semibold tracking-tight text-highlighted">
+              {{ $ts('trash.title') }}
+            </h1>
+            <p class="mt-1 text-sm text-muted">
+              {{ $ts('trash.description') }}
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-3xl font-semibold tracking-tight text-highlighted">
-            {{ $ts('trash.title') }}
-          </h1>
-          <p class="mt-1 text-sm text-muted">
-            {{ $ts('trash.description') }}
-          </p>
-        </div>
+        <UButton
+          v-if="items.length"
+          color="error"
+          variant="soft"
+          icon="i-lucide-trash-2"
+          :label="$ts('trash.emptyAction')"
+          :disabled="loading || emptying || Boolean(action)"
+          @click="emptyModalOpen = true"
+        />
       </div>
     </header>
 
@@ -136,6 +165,32 @@ async function purge() {
             :label="$ts('trash.delete')"
             :loading="action?.kind === 'purge'"
             @click="purge"
+          />
+        </div>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="emptyModalOpen"
+      :title="$ts('trash.emptyTitle')"
+      :description="$tc('trash.emptyConfirmation', items.length)"
+      :dismissible="!emptying"
+    >
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            :label="$ts('common.cancel')"
+            :disabled="emptying"
+            @click="emptyModalOpen = false"
+          />
+          <UButton
+            color="error"
+            icon="i-lucide-trash-2"
+            :label="$ts('trash.emptyAction')"
+            :loading="emptying"
+            @click="emptyTrash"
           />
         </div>
       </template>

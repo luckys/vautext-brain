@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { Note, NoteSummary } from '~/composables/useNotes'
 import { resolveWikilink } from '#shared/utils/wikilinks'
+import { extractNoteHeadings } from '~/utils/note-outline'
 
-const props = defineProps<{ note: Note, notes: readonly NoteSummary[] }>()
+const props = defineProps<{ note: Note, notes: readonly NoteSummary[], markdown: string, showOutline: boolean }>()
 const emit = defineEmits<{ navigate: [] }>()
 const { $ts } = useI18n()
 
@@ -16,6 +17,7 @@ const backlinks = computed(() => props.notes.filter(candidate => candidate.id !=
   return resolution.status === 'resolved' && resolution.note.id === props.note.id
 })).sort((left, right) => left.title.localeCompare(right.title)))
 const partialIndex = computed(() => props.note.linksTruncated || props.notes.some(note => note.linksTruncated))
+const headings = computed(() => extractNoteHeadings(props.markdown))
 </script>
 
 <template>
@@ -31,6 +33,36 @@ const partialIndex = computed(() => props.note.linksTruncated || props.notes.som
       :title="$ts('context.partial')"
       :description="$ts('context.partialDescription')"
     />
+    <section
+      v-if="showOutline && headings.length"
+      aria-labelledby="outline-heading"
+    >
+      <h2
+        id="outline-heading"
+        class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted"
+      >
+        <UIcon
+          name="i-lucide-list-tree"
+          class="size-4"
+        /> {{ $ts('context.outline') }}
+      </h2>
+      <nav
+        class="mt-3 space-y-0.5"
+        :aria-label="$ts('context.outline')"
+      >
+        <a
+          v-for="heading in headings"
+          :key="heading.id"
+          :href="`#${heading.id}`"
+          class="block truncate rounded-md py-1.5 pr-2 text-sm text-toned hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+          :style="{ paddingInlineStart: `${0.5 + (heading.depth - 1) * 0.75}rem` }"
+          @click="emit('navigate')"
+        >
+          {{ heading.text }}
+        </a>
+      </nav>
+      <USeparator class="my-5" />
+    </section>
     <section
       v-if="note.tags.length"
       aria-labelledby="tags-heading"

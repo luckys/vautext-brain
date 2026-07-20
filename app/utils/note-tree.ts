@@ -15,6 +15,11 @@ export interface NoteTreeNote {
 
 export type NoteTreeNode = NoteTreeFolder | NoteTreeNote
 
+export function notesInFolder(notes: readonly NoteSummary[], folderPath: string) {
+  const prefix = `${folderPath}/`
+  return notes.filter(note => note.path.startsWith(prefix))
+}
+
 interface MutableFolder extends NoteTreeFolder {
   folders: Map<string, MutableFolder>
 }

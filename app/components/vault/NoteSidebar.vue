@@ -19,6 +19,7 @@ interface VaultTreeNoteItem extends TreeItem {
   type: 'note'
   path: string
   noteId: string
+  note: NoteSummary
   slot?: never
   children?: never
 }
@@ -26,7 +27,15 @@ interface VaultTreeNoteItem extends TreeItem {
 type VaultTreeItem = VaultTreeFolderItem | VaultTreeNoteItem
 
 const props = defineProps<{ notes: readonly NoteSummary[], activeId?: string, loading: boolean, error?: string }>()
-const emit = defineEmits<{ close: [], retry: [], sync: [], quickSwitch: [], commandPalette: [], importNotes: [] }>()
+const emit = defineEmits<{
+  close: []
+  retry: []
+  sync: []
+  quickSwitch: []
+  commandPalette: []
+  importNotes: []
+  deleteTarget: [target: { kind: 'note' | 'folder', path: string, notes: NoteSummary[] }]
+}>()
 const colorMode = useColorMode()
 const { $ts } = useI18n()
 const { query, results, loading: searchLoading, error: searchError, search } = useVaultSearch()
@@ -53,9 +62,23 @@ function toTreeItem(node: NoteTreeNode): VaultTreeItem {
     type: 'note',
     path: node.note.path,
     noteId: node.note.id,
+    note: node.note,
     label: node.name,
     icon: 'i-lucide-file-text'
   }
+}
+
+function notesFromTree(item: VaultTreeItem): NoteSummary[] {
+  if (item.type === 'note') return [item.note]
+  return item.children.flatMap(notesFromTree)
+}
+
+function requestDelete(item: VaultTreeItem) {
+  emit('deleteTarget', {
+    kind: item.type,
+    path: item.path,
+    notes: notesFromTree(item)
+  })
 }
 
 function findNoteItem(items: readonly VaultTreeItem[], noteId: string): VaultTreeItem | undefined {
@@ -294,12 +317,31 @@ onMounted(() => {
               :aria-label="$ts('sidebar.createIn', { path: item.path })"
               @click.stop="emit('close')"
             />
+            <UButton
+              icon="i-lucide-trash-2"
+              size="xs"
+              color="error"
+              variant="ghost"
+              class="opacity-60 group-hover:opacity-100"
+              :aria-label="$ts('sidebar.deleteFolder', { path: item.path })"
+              @click.stop="requestDelete(item)"
+            />
             <UIcon
               name="i-lucide-chevron-down"
               class="size-4 shrink-0 text-dimmed transition-transform duration-200"
               :class="expanded ? 'rotate-180' : ''"
             />
           </template>
+          <UButton
+            v-else
+            icon="i-lucide-trash-2"
+            size="xs"
+            color="error"
+            variant="ghost"
+            class="opacity-60 group-hover:opacity-100"
+            :aria-label="$ts('sidebar.deleteNote', { title: item.note.title })"
+            @click.stop="requestDelete(item)"
+          />
         </template>
       </UTree>
     </nav>

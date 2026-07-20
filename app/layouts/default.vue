@@ -3,16 +3,25 @@ import NoteSidebar from '~/components/vault/NoteSidebar.vue'
 import NoteImportDialog from '~/components/vault/NoteImportDialog.vue'
 import VaultCommandPalette from '~/components/vault/VaultCommandPalette.vue'
 import VaultQuickSwitcher from '~/components/vault/VaultQuickSwitcher.vue'
+import type { NoteSummary } from '~/composables/useNotes'
+
+interface SidebarDeleteTarget {
+  kind: 'note' | 'folder'
+  path: string
+  notes: NoteSummary[]
+}
 
 const route = useRoute()
 const { $ts } = useI18n()
 const toast = useToast()
-const { notes, isLoading, listError, fetchNotes } = useNotes()
+const { notes, isLoading, listError, fetchNotes, deleteNotes } = useNotes()
 const mobileOpen = shallowRef(false)
 const commandPaletteOpen = shallowRef(false)
 const quickSwitcherOpen = shallowRef(false)
 const importOpen = shallowRef(false)
 const hydrated = shallowRef(false)
+const pendingDelete = shallowRef<SidebarDeleteTarget>()
+const deleting = shallowRef(false)
 const activeId = computed(() => typeof route.params.noteId === 'string' ? route.params.noteId : undefined)
 
 onMounted(() => {
@@ -36,6 +45,33 @@ async function syncNotes() {
     description: synced ? $ts('sidebar.syncedDescription') : listError.value?.message,
     color: synced ? 'success' : 'error',
     icon: synced ? 'i-lucide-cloud-check' : 'i-lucide-cloud-alert'
+  })
+}
+
+function requestSidebarDelete(target: SidebarDeleteTarget) {
+  mobileOpen.value = false
+  pendingDelete.value = target
+}
+
+async function confirmSidebarDelete() {
+  const target = pendingDelete.value
+  if (!target) return
+  const activeNoteId = activeId.value
+  if (activeNoteId && target.notes.some(note => note.id === activeNoteId)) {
+    await navigateTo('/')
+    if (route.path !== '/') return
+  }
+
+  deleting.value = true
+  const result = await deleteNotes(target.notes)
+  await fetchNotes()
+  deleting.value = false
+  pendingDelete.value = undefined
+  toast.add({
+    title: $ts(result.failed.length ? 'sidebar.deletePartial' : 'sidebar.deleted'),
+    description: $ts('sidebar.deleteResult', { deleted: result.deleted.length, failed: result.failed.length }),
+    color: result.failed.length ? 'warning' : 'success',
+    icon: result.failed.length ? 'i-lucide-triangle-alert' : 'i-lucide-trash-2'
   })
 }
 
@@ -65,6 +101,7 @@ watch(quickSwitcherOpen, (value) => {
         @import-notes="openImport"
         @retry="fetchNotes"
         @sync="syncNotes"
+        @delete-target="requestSidebarDelete"
       />
       <main class="relative min-w-0 overflow-y-auto">
         <UButton
@@ -99,6 +136,7 @@ watch(quickSwitcherOpen, (value) => {
           @import-notes="openImport"
           @retry="fetchNotes"
           @sync="syncNotes"
+          @delete-target="requestSidebarDelete"
         />
       </template>
     </USlideover>
@@ -119,5 +157,31 @@ watch(quickSwitcherOpen, (value) => {
       v-model:open="importOpen"
       :existing-paths="notes.map(note => note.path)"
     />
+
+    <UModal
+      :open="Boolean(pendingDelete)"
+      :title="$ts(pendingDelete?.kind === 'folder' ? 'sidebar.deleteFolderTitle' : 'sidebar.deleteNoteTitle')"
+      :description="pendingDelete?.kind === 'folder' ? $tc('sidebar.deleteFolderDescription', { path: pendingDelete.path, count: pendingDelete.notes.length }) : $ts('sidebar.deleteNoteDescription', { path: pendingDelete?.path ?? '' })"
+      @update:open="value => { if (!value && !deleting) pendingDelete = undefined }"
+    >
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            :label="$ts('common.cancel')"
+            :disabled="deleting"
+            @click="pendingDelete = undefined"
+          />
+          <UButton
+            color="error"
+            icon="i-lucide-trash-2"
+            :label="$ts('sidebar.moveToTrash')"
+            :loading="deleting"
+            @click="confirmSidebarDelete"
+          />
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

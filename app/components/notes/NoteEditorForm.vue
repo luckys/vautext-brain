@@ -21,7 +21,7 @@ const props = defineProps<{
 }>()
 const { $ts, $td } = useI18n()
 const noteTemplates = computed(() => createNoteTemplates(key => $ts(key)))
-const emit = defineEmits<{ save: [value: NoteInput], delete: [], dirtyChange: [dirty: boolean] }>()
+const emit = defineEmits<{ save: [value: NoteInput], delete: [], dirtyChange: [dirty: boolean], contentChange: [markdown: string], modeChange: [mode: WorkspaceMode] }>()
 
 const form = reactive<NoteInput>({ ...props.initial, tags: [...props.initial.tags] })
 const tagsText = shallowRef(props.initial.tags.join(', '))
@@ -63,6 +63,8 @@ watch(() => form.title, (title) => {
   if (props.mode === 'create' && !pathTouched.value) form.path = `${folder.value}${canonicalFilename(title)}`
 })
 watch(dirty, value => emit('dirtyChange', value), { immediate: true })
+watch(() => form.content, value => emit('contentChange', value), { immediate: true })
+watch(workspaceMode, value => emit('modeChange', value), { immediate: true })
 watch(() => props.initial, (value) => {
   const currentSnapshot = snapshot(normalized.value)
   if (!submittedSnapshot.value || currentSnapshot === submittedSnapshot.value) {

@@ -12,6 +12,11 @@ export interface NotesError {
   conflict: boolean
 }
 
+export interface DeleteNotesResult {
+  deleted: NoteSummary[]
+  failed: Array<{ note: NoteSummary, error: NotesError }>
+}
+
 export function deduplicateNotes(items: readonly NoteSummary[]) {
   const ids = new Set<string>()
   const paths = new Set<string>()
@@ -125,5 +130,24 @@ export function useNotes() {
     }
   }
 
-  return { notes: shallowReadonly(notes), isLoading: readonly(isLoading), listError: readonly(listError), error: readonly(error), clearError, fetchNotes, getNote, createNote, updateNote, deleteNote, upsertNote }
+  async function deleteNotes(candidates: readonly NoteSummary[]): Promise<DeleteNotesResult> {
+    error.value = null
+    const result: DeleteNotesResult = { deleted: [], failed: [] }
+    for (const note of candidates) {
+      try {
+        await $fetch<TrashedNoteSummary>(`/api/notes/${encodeURIComponent(note.id)}`, {
+          method: 'DELETE',
+          headers: { 'If-Match': `"${note.etag}"` }
+        })
+        notes.value = notes.value.filter(item => item.id !== note.id)
+        result.deleted.push(note)
+      } catch (cause) {
+        result.failed.push({ note, error: normalizeError(cause) })
+      }
+    }
+    error.value = result.failed[0]?.error ?? null
+    return result
+  }
+
+  return { notes: shallowReadonly(notes), isLoading: readonly(isLoading), listError: readonly(listError), error: readonly(error), clearError, fetchNotes, getNote, createNote, updateNote, deleteNote, deleteNotes, upsertNote }
 }

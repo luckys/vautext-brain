@@ -166,6 +166,12 @@ test('renders Mermaid diagrams in note previews', async ({ page, request }, test
     await expect(diagram).toContainText('Start')
     await expect(diagram).toContainText('Finish')
     await expect(diagram.locator('script, foreignObject, [onload], [href^="javascript:"]')).toHaveCount(0)
+    if (testInfo.project.name === 'chromium') {
+      const outline = page.getByRole('navigation', { name: 'Outline' })
+      await expect(page.locator('#diagram')).toBeVisible()
+      await outline.getByRole('link', { name: 'Diagram' }).click()
+      await expect(page).toHaveURL(/#diagram$/)
+    }
   } finally {
     await deleteNote(request, note)
   }
@@ -374,5 +380,50 @@ test('moves a note to trash and restores it', async ({ page, request }, testInfo
     cleaned = true
   } finally {
     if (!cleaned) await deleteNote(request, note)
+  }
+})
+
+test('deletes a sidebar folder without touching sibling prefixes and empties trash', async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-chromium', 'Bulk R2 mutations are covered once against the shared local emulator')
+  const suffix = `${Date.now()}-${testInfo.project.name}`.toLocaleLowerCase()
+  const folder = `Delete-${suffix}`
+  const first = await createNote(request, {
+    title: `First ${suffix}`,
+    path: `${folder}/first.md`,
+    content: '# First'
+  })
+  const second = await createNote(request, {
+    title: `Second ${suffix}`,
+    path: `${folder}/nested/second.md`,
+    content: '# Second'
+  })
+  const sibling = await createNote(request, {
+    title: `Sibling ${suffix}`,
+    path: `${folder}-archive/keep.md`,
+    content: '# Keep'
+  })
+
+  try {
+    await page.goto('/')
+    await expect(page.locator('[data-vault-hydrated="true"]')).toBeVisible()
+    await page.getByRole('button', { name: `Delete folder ${folder}`, exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Move folder to trash?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Move to trash' }).click()
+    await expect(page.getByText('Moved to Trash', { exact: true })).toBeVisible()
+
+    await expect.poll(async () => (await request.get(`/api/notes/${first.id}`)).status()).toBe(404)
+    await expect.poll(async () => (await request.get(`/api/notes/${second.id}`)).status()).toBe(404)
+    expect((await request.get(`/api/notes/${sibling.id}`)).status()).toBe(200)
+
+    await page.goto('/trash')
+    await page.getByRole('button', { name: 'Empty trash' }).click()
+    await expect(page.getByRole('heading', { name: 'Empty Trash permanently?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Empty trash' }).last().click()
+    await expect(page.getByText('Trash emptied', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Trash is empty' })).toBeVisible()
+  } finally {
+    await deleteNote(request, first)
+    await deleteNote(request, second)
+    await deleteNote(request, sibling)
   }
 })
