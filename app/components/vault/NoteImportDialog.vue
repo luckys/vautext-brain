@@ -57,41 +57,44 @@ function selectFiles(event: Event, fromFolder: boolean) {
 }
 
 async function importNotes() {
+  if (importing.value) return
   importing.value = true
   processed.value = 0
   const existing = new Set(props.existingPaths)
   const handled = new Set<string>()
   const nextResult: ImportResult = { created: 0, skipped: 0, failed: [] }
 
-  for (const item of selected.value) {
-    if (existing.has(item.path) || handled.has(item.path)) {
-      nextResult.skipped++
-      processed.value++
-      continue
-    }
-
-    try {
-      if (item.file.size > 1_000_000) throw new Error($ts('import.tooLarge'))
-      const source = await item.file.text()
-      if (source.length > 1_000_000) throw new Error($ts('import.tooLarge'))
-      await createNote(toImportedNote(item.path, source))
-      handled.add(item.path)
-      nextResult.created++
-    } catch (error) {
-      if ((error as { conflict?: boolean })?.conflict) {
-        handled.add(item.path)
+  try {
+    for (const item of selected.value) {
+      if (existing.has(item.path) || handled.has(item.path)) {
         nextResult.skipped++
-      } else {
-        const message = error instanceof Error ? error.message : (error as { message?: string })?.message || $ts('import.failedFallback')
-        nextResult.failed.push(`${item.path}: ${message}`)
+        processed.value++
+        continue
       }
-    } finally {
-      processed.value++
-    }
-  }
 
-  result.value = nextResult
-  importing.value = false
+      try {
+        if (item.file.size > 1_000_000) throw new Error($ts('import.tooLarge'))
+        const source = await item.file.text()
+        if (source.length > 1_000_000) throw new Error($ts('import.tooLarge'))
+        await createNote(toImportedNote(item.path, source))
+        handled.add(item.path)
+        nextResult.created++
+      } catch (error) {
+        if ((error as { conflict?: boolean })?.conflict) {
+          handled.add(item.path)
+          nextResult.skipped++
+        } else {
+          const message = error instanceof Error ? error.message : (error as { message?: string })?.message || $ts('import.failedFallback')
+          nextResult.failed.push(`${item.path}: ${message}`)
+        }
+      } finally {
+        processed.value++
+      }
+    }
+    result.value = nextResult
+  } finally {
+    importing.value = false
+  }
 }
 
 watch(open, (value) => {
@@ -235,7 +238,7 @@ watch(open, (value) => {
           icon="i-lucide-file-up"
           :label="readyCount ? $ts('import.importCount', { count: readyCount }) : $ts('import.import')"
           :loading="importing"
-          :disabled="!readyCount || Boolean(result)"
+          :disabled="importing || !readyCount || Boolean(result)"
           @click="importNotes"
         />
       </div>

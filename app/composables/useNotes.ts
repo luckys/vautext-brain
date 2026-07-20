@@ -12,6 +12,17 @@ export interface NotesError {
   conflict: boolean
 }
 
+export function deduplicateNotes(items: readonly NoteSummary[]) {
+  const ids = new Set<string>()
+  const paths = new Set<string>()
+  return items.filter((note) => {
+    if (ids.has(note.id) || paths.has(note.path)) return false
+    ids.add(note.id)
+    paths.add(note.path)
+    return true
+  })
+}
+
 function normalizeError(error: unknown): NotesError {
   const candidate = error as { statusCode?: number, status?: number, data?: { message?: string }, message?: string }
   const statusCode = candidate?.statusCode ?? candidate?.status
@@ -27,6 +38,7 @@ export function useNotes() {
   const isLoading = useState('vault-notes-loading', () => false)
   const listError = useState<NotesError | null>('vault-notes-list-error', () => null)
   const error = useState<NotesError | null>('vault-notes-error', () => null)
+  const latestListRequest = useState('vault-notes-list-request', () => 0)
 
   function sortNotes(items: NoteSummary[]) {
     return items.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || left.title.localeCompare(right.title))
@@ -41,16 +53,19 @@ export function useNotes() {
   }
 
   async function fetchNotes() {
+    const requestId = latestListRequest.value + 1
+    latestListRequest.value = requestId
     isLoading.value = true
     listError.value = null
     try {
-      notes.value = sortNotes(await $fetch<NoteSummary[]>('/api/notes'))
+      const fetched = await $fetch<NoteSummary[]>('/api/notes')
+      if (requestId === latestListRequest.value) notes.value = sortNotes(deduplicateNotes(fetched))
       return true
     } catch (cause) {
-      listError.value = normalizeError(cause)
+      if (requestId === latestListRequest.value) listError.value = normalizeError(cause)
       return false
     } finally {
-      isLoading.value = false
+      if (requestId === latestListRequest.value) isLoading.value = false
     }
   }
 
