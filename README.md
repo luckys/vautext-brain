@@ -31,12 +31,25 @@ Requirements: Node.js 22 or newer and pnpm.
 
 ```bash
 pnpm install
-NUXT_LOCAL_AUTH_BYPASS=true pnpm dev
+pnpm dev
+```
+
+`pnpm dev` uses the remote R2 binding so the same vault is available from every
+computer. Cloudflare credentials and the development GitHub OAuth App must be
+configured before starting it. `pnpm dev:remote` remains an equivalent explicit
+alias.
+
+For isolated development with emulated R2, run:
+
+```bash
+NUXT_LOCAL_AUTH_BYPASS=true pnpm dev:local
 ```
 
 The bypass is guarded by `import.meta.dev` and cannot run in a production build.
-Bind bypass servers only to loopback. Normal development and E2E use local
-emulated R2; do not combine the bypass with a production R2 binding.
+Bind bypass servers only to loopback. E2E tests use local emulated R2; never
+combine the bypass with a remote or production R2 binding. Notes previously
+created in an emulated bucket remain on that computer and are not automatically
+migrated to remote R2.
 
 ## GitHub owner authentication
 

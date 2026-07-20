@@ -20,3 +20,6 @@ overrides:
   tar: 7.5.16
   'unhead@>=3.1.8 <4.0.0-0': 3.2.1
   vite: 8.1.4
+
+patchedDependencies:
+  nuxt@4.5.0: patches/nuxt@4.5.0.patch

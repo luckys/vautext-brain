@@ -5,7 +5,8 @@
   "scripts": {
     "build": "nuxt build",
     "deploy": "pnpm build && wrangler deploy",
-    "dev": "nuxt dev",
+    "dev": "CLOUDFLARE_ENV=remote nuxt dev",
+    "dev:local": "nuxt dev",
     "dev:remote": "CLOUDFLARE_ENV=remote nuxt dev",
     "migrate:auth": "tsx --env-file-if-exists=.env scripts/migrate-auth.ts",
     "preview": "nuxt preview",
