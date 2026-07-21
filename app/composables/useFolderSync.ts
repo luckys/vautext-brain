@@ -13,6 +13,7 @@ interface ManifestEntry {
 interface LocalEntry { path: string, sourcePath: string, content: string, hash: string }
 interface LocalScan { entries: Map<string, LocalEntry>, collisions: Map<string, string[]> }
 interface LinkedRoot { handle: FileSystemDirectoryHandle, rootId: string }
+interface SyncOptions { silent?: boolean }
 type FolderSyncStatus = 'unsupported' | 'brave-unsupported' | 'insecure-context' | 'not-linked' | 'permission-needed' | 'syncing' | 'synced' | 'error'
 
 const DATABASE = 'vautext-folder-sync'
@@ -266,7 +267,7 @@ export function useFolderSync() {
     return { path, sourcePath, content, hash: await contentHash(content) } satisfies LocalEntry
   }
 
-  async function reconcile() {
+  async function reconcile({ silent = false }: SyncOptions = {}) {
     const root = handle.value
     if (!root) return false
     if (await permission() !== 'granted') {
@@ -274,11 +275,13 @@ export function useFolderSync() {
       stopPolling()
       return false
     }
-    status.value = 'syncing'
+    if (!silent) status.value = 'syncing'
     error.value = undefined
     conflicts.value = 0
-    syncProcessed.value = 0
-    syncTotal.value = 0
+    if (!silent) {
+      syncProcessed.value = 0
+      syncTotal.value = 0
+    }
     if (!await fetchNotes()) throw new Error('Could not refresh remote notes before folder synchronization.')
     const localScan = await readLocal(root)
     if (localScan.collisions.size) {
@@ -293,7 +296,7 @@ export function useFolderSync() {
     const previous = new Map((await stored<ManifestEntry[]>(manifestKey) ?? []).map(entry => [entry.path, entry]))
     const next: ManifestEntry[] = []
     const paths = [...new Set([...local.keys(), ...remote.keys()])].sort()
-    syncTotal.value = paths.length
+    if (!silent) syncTotal.value = paths.length
 
     for (const path of paths) {
       let localEntry = local.get(path)
@@ -338,7 +341,7 @@ export function useFolderSync() {
         }
         throw cause
       } finally {
-        syncProcessed.value++
+        if (!silent) syncProcessed.value++
       }
 
       if (localEntry && summary) next.push({ path, localHash: localEntry.hash, remoteNoteId: summary.id, remoteEtag: summary.etag, lastSync: new Date().toISOString() })
@@ -350,10 +353,10 @@ export function useFolderSync() {
     return true
   }
 
-  function sync() {
+  function sync(options: SyncOptions = {}) {
     if (!handle.value) return Promise.resolve(false)
     if (!running.value) {
-      running.value = withCrossTabLock()
+      running.value = withCrossTabLock(options)
         .catch((cause) => {
           fail(cause)
           return false
@@ -365,17 +368,17 @@ export function useFolderSync() {
     return running.value
   }
 
-  async function withCrossTabLock() {
+  async function withCrossTabLock(options: SyncOptions) {
     if (!navigator.locks) throw new Error('Safe cross-tab folder locking is unavailable in this browser.')
     return navigator.locks.request(`vautext-folder-sync:${rootId.value}`, { ifAvailable: true }, async (lock) => {
       if (!lock) throw new Error('Folder synchronization is already running in another tab.')
-      return reconcile()
+      return reconcile(options)
     })
   }
 
   function startPolling() {
     if (timer) return
-    timer = setInterval(() => void sync(), 5000)
+    timer = setInterval(() => void sync({ silent: true }), 5000)
   }
   function stopPolling() {
     if (timer) clearInterval(timer)
